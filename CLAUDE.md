@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP), Milestone 1 tamam (iskelet).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
+Durum: **Faz 1 (MVP), Milestone 2 tamam (core + testler).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
 
 ## Teknoloji
 
@@ -51,3 +51,10 @@ Her milestone sonunda `lint`, `test`, `build` geçmeli ve git commit atılmalı.
 ## Yol haritası
 
 Faz 1 MVP → 2 Sprite → 3 Animasyon/his → 4 Ses → 5 Şehir (`features.city`) → 6 Ek içerik. Bu dosyayı her fazda güncel tut.
+
+## Core API notu (Milestone 2)
+
+- `Game` (`src/core/game.ts`) tek giriş noktası: `moveItem`, `tapGenerator(cell, now)`, `sellItem(itemId)`, `deliverOrder(id, now)`, `buyShopItem(id, now)`, `tick(now)`, `addItem` / `forceFinal` / `refreshOrders` (debug). Hücreler `kind: 'empty' | 'item' | 'generator'` discriminated union (ileride `'locked'`).
+- Event'ler `src/core/events.ts`; `EventBus` abone hatalarını yutar (`onError`), core durumu bozulmaz.
+- Enerji `max` üstüne çıkabilir (mağaza); yenilenme sadece `max` altındayken çalışır.
+- Test içeriği `src/core/fixtures.ts` (src/data'dan bağımsız).

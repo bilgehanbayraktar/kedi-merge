@@ -1,0 +1,120 @@
+/** Content definitions (shape of src/data JSON) and runtime state types. Pure TS. */
+
+// ---------- Cells (discriminated union; add 'locked' later without touching consumers' switch defaults) ----------
+export interface EmptyCell {
+  kind: 'empty';
+}
+export interface ItemCell {
+  kind: 'item';
+  id: number;
+  chainId: string;
+  level: number;
+}
+export interface GeneratorCell {
+  kind: 'generator';
+  id: number;
+  generatorId: string;
+}
+export type Cell = EmptyCell | ItemCell | GeneratorCell;
+
+// ---------- Content ----------
+export interface ChainDef {
+  id: string;
+  name: string;
+  color: string;
+  /** Level names, index 0 = level 1. maxLevel = levels.length. */
+  levels: string[];
+}
+
+export interface SpawnWeight {
+  level: number;
+  weight: number;
+}
+export interface GeneratorDef {
+  id: string;
+  name: string;
+  chainId: string;
+  energyCost: number;
+  spawnTable: SpawnWeight[];
+  /** Reserved for future use (not enforced in Phase 1). */
+  cooldownSeconds?: number;
+}
+
+export interface OrderLevelRule {
+  /** Applies when player level >= fromLevel (latest matching rule wins). */
+  fromLevel: number;
+  minItemLevel: number;
+  maxItemLevel: number;
+}
+export interface OrderRules {
+  slots: number;
+  minItems: number;
+  maxItems: number;
+  characters: string[];
+  levelRules: OrderLevelRule[];
+  coinPerItemLevel: number;
+  xpPerItemLevel: number;
+}
+
+export type ShopEffect = { type: 'energy'; amount: number };
+export interface ShopItemDef {
+  id: string;
+  name: string;
+  cost: number;
+  effect: ShopEffect;
+}
+
+export interface StartLayout {
+  generators: { generatorId: string; col: number; row: number }[];
+  items: { chainId: string; level: number; col: number; row: number }[];
+}
+
+export interface CoreConfig {
+  board: { cols: number; rows: number };
+  energy: { max: number; regenSeconds: number };
+  /** xpThresholds[i] = total XP needed to reach level i+2. */
+  xpThresholds: number[];
+  /** Coins for selling an item, indexed by level-1 (last value reused for higher levels). */
+  sellValues: number[];
+  start: StartLayout;
+}
+
+export interface GameContent {
+  chains: ChainDef[];
+  generators: GeneratorDef[];
+  orders: OrderRules;
+  shop: ShopItemDef[];
+  config: CoreConfig;
+}
+
+// ---------- State ----------
+export interface OrderRequirement {
+  chainId: string;
+  level: number;
+}
+export interface Order {
+  id: number;
+  characterId: string;
+  requirements: OrderRequirement[];
+  rewardCoins: number;
+  rewardXp: number;
+}
+
+export interface EnergyState {
+  value: number;
+  /** Timestamp (ms) from which the next regen tick is counted. */
+  updatedAt: number;
+}
+
+export interface GameState {
+  cells: Cell[];
+  nextId: number;
+  energy: EnergyState;
+  coins: number;
+  xp: number;
+  level: number;
+  orders: Order[];
+  nextOrderId: number;
+  maxedChains: string[];
+  finalUnlocked: boolean;
+}

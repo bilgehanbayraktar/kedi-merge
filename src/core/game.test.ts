@@ -1,0 +1,418 @@
+import { describe, expect, it } from 'vitest';
+import { EventBus } from './eventBus';
+import { makeGame, testContent } from './fixtures';
+import { Game } from './game';
+import { mulberry32 } from './rng';
+import type { Cell, GameState } from './types';
+
+const E: Cell = { kind: 'empty' };
+const item = (id: number, chainId: string, level: number): Cell => ({
+  kind: 'item',
+  id,
+  chainId,
+  level,
+});
+
+/** Build a game from explicit cells (3x3 board). */
+function gameWith(cells: Cell[], patch: Partial<GameState> = {}, seed = 1) {
+  const { game: base, bus, rec, content } = makeGame(testContent(), seed);
+  const state = base.snapshot();
+  state.cells = cells.concat(Array(9).fill(E)).slice(0, 9);
+  state.nextId = 100;
+  Object.assign(state, patch);
+  rec.clear();
+  return { game: Game.fromState(content, mulberry32(seed), bus, state), bus, rec };
+}
+
+describe('move / merge / swap', () => {
+  it('moves to an empty cell', () => {
+    const { game, rec } = gameWith([item(1, 'a', 1)]);
+    expect(game.moveItem(0, 4)).toBe('moved');
+    expect(game.cells[0]?.kind).toBe('empty');
+    expect(game.cells[4]).toMatchObject({ id: 1 });
+    expect(rec.names()).toEqual(['ItemMoved']);
+  });
+
+  it('merges same chain + level into level+1 at target', () => {
+    const { game, rec } = gameWith([item(1, 'a', 1), item(2, 'a', 1)]);
+    expect(game.moveItem(0, 1)).toBe('merged');
+    expect(game.cells[0]?.kind).toBe('empty');
+    expect(game.cells[1]).toMatchObject({ kind: 'item', chainId: 'a', level: 2 });
+    expect(rec.names()).toEqual(['ItemsMerged']);
+  });
+
+  it('does not merge at max level (swaps instead)', () => {
+    const { game, rec } = gameWith([item(1, 'a', 3), item(2, 'a', 3)]);
+    expect(game.moveItem(0, 1)).toBe('swapped');
+    expect(game.cells[0]).toMatchObject({ id: 2 });
+    expect(game.cells[1]).toMatchObject({ id: 1 });
+    expect(rec.count('ItemsMerged')).toBe(0);
+  });
+
+  it('swaps different levels and different chains', () => {
+    const { game } = gameWith([item(1, 'a', 1), item(2, 'a', 2), item(3, 'b', 1)]);
+    expect(game.moveItem(0, 1)).toBe('swapped');
+    expect(game.moveItem(1, 2)).toBe('swapped');
+  });
+
+  it('moves generators, swaps them with items, never merges them', () => {
+    const { game } = gameWith([{ kind: 'generator', id: 1, generatorId: 'ga' }, item(2, 'a', 1)]);
+    expect(game.moveItem(0, 5)).toBe('moved');
+    expect(game.moveItem(5, 1)).toBe('swapped');
+    expect(game.cells[5]).toMatchObject({ kind: 'item' });
+  });
+
+  it('ignores invalid moves', () => {
+    const { game } = gameWith([item(1, 'a', 1)]);
+    expect(game.moveItem(3, 4)).toBe('noop'); // empty source
+    expect(game.moveItem(0, 0)).toBe('noop');
+    expect(game.moveItem(0, 99)).toBe('noop');
+    expect(game.moveItem(-1, 0)).toBe('noop');
+  });
+});
+
+describe('generators', () => {
+  it('spawns into nearest empty cell and spends energy', () => {
+    const { game, rec } = makeGame();
+    const g = game.cells.findIndex((c) => c.kind === 'generator');
+    expect(game.tapGenerator(g, 0)).toBe('spawned');
+    expect(game.getEnergy(0)).toBe(9);
+    expect(game.cells[1]?.kind).toBe('item'); // right next to (0,0)
+    expect(rec.names()).toContain('ItemSpawned');
+  });
+
+  it('fails with no_energy and spends nothing', () => {
+    const { game, rec } = makeGame();
+    game.addEnergy(-10, 0);
+    expect(game.tapGenerator(0, 0)).toBe('no_energy');
+    expect(rec.count('SpawnFailed')).toBe(1);
+    expect(game.cells.filter((c) => c.kind === 'item')).toHaveLength(0);
+  });
+
+  it('fails with board_full without spending energy', () => {
+    const full: Cell[] = [{ kind: 'generator', id: 1, generatorId: 'ga' }];
+    for (let i = 0; i < 8; i++) full.push(item(10 + i, 'b', 1));
+    const { game, rec } = gameWith(full);
+    const before = game.getEnergy(0);
+    expect(game.tapGenerator(0, 0)).toBe('board_full');
+    expect(game.getEnergy(0)).toBe(before);
+    expect(rec.names()).toEqual(['SpawnFailed']);
+  });
+
+  it('rejects taps on non-generators', () => {
+    const { game } = gameWith([item(1, 'a', 1)]);
+    expect(game.tapGenerator(0, 0)).toBe('invalid');
+    expect(game.tapGenerator(5, 0)).toBe('invalid');
+  });
+
+  it('respects spawn probabilities (seeded)', () => {
+    const content = testContent({
+      config: {
+        ...testContent().config,
+        board: { cols: 30, rows: 30 },
+        energy: { max: 100000, regenSeconds: 1 },
+        start: { generators: [{ generatorId: 'ga', col: 0, row: 0 }], items: [] },
+      },
+    });
+    const { game } = makeGame(content, 42);
+    let l2 = 0;
+    const n = 800;
+    for (let i = 0; i < n; i++) {
+      game.tapGenerator(0, 0);
+    }
+    for (const c of game.cells) if (c.kind === 'item' && c.level === 2) l2++;
+    expect(l2 / n).toBeGreaterThan(0.11);
+    expect(l2 / n).toBeLessThan(0.19);
+  });
+
+  it('is deterministic for the same seed', () => {
+    const run = (seed: number) => {
+      const { game } = makeGame(testContent(), seed);
+      for (let i = 0; i < 5; i++) game.tapGenerator(0, 0);
+      return JSON.stringify(game.snapshot().cells);
+    };
+    expect(run(7)).toBe(run(7));
+  });
+});
+
+describe('energy', () => {
+  it('regenerates over time, one per interval', () => {
+    const { game } = makeGame(testContent(), 1, 0);
+    game.addEnergy(-10, 0); // 0 left
+    expect(game.getEnergy(119_999)).toBe(0);
+    expect(game.getEnergy(120_000)).toBe(1);
+    expect(game.getEnergy(120_000 + 3 * 120_000)).toBe(4);
+  });
+
+  it('keeps the partial interval when spending mid-regen', () => {
+    const { game } = makeGame(testContent(), 1, 0);
+    game.addEnergy(-9, 0); // 1 left
+    expect(game.getEnergy(60_000)).toBe(1);
+    expect(game.nextEnergyInMs(60_000)).toBe(60_000);
+  });
+
+  it('fills offline up to max and reports no countdown when full', () => {
+    const { game } = makeGame(testContent(), 1, 0);
+    game.addEnergy(-10, 0);
+    expect(game.getEnergy(10 * 24 * 3600 * 1000)).toBe(10);
+    expect(game.nextEnergyInMs(10 * 24 * 3600 * 1000)).toBeNull();
+  });
+
+  it('starts the timer when spending from full', () => {
+    const { game } = makeGame(testContent(), 1, 0);
+    game.tapGenerator(0, 1_000_000); // full until now, spend 1
+    expect(game.nextEnergyInMs(1_000_000)).toBe(120_000);
+  });
+
+  it('tick emits EnergyChanged only when value changed', () => {
+    const { game, rec } = makeGame(testContent(), 1, 0);
+    game.addEnergy(-10, 0);
+    rec.clear();
+    game.tick(1000);
+    expect(rec.count('EnergyChanged')).toBe(0);
+    game.tick(120_000);
+    expect(rec.count('EnergyChanged')).toBe(1);
+  });
+
+  it('tolerates the clock moving backwards', () => {
+    const { game } = makeGame(testContent(), 1, 1_000_000);
+    game.addEnergy(-5, 1_000_000);
+    expect(game.getEnergy(0)).toBe(5);
+    expect(game.getEnergy(120_000)).toBe(6);
+  });
+
+  it('allows purchased energy above max', () => {
+    const { game } = makeGame();
+    game.addEnergy(50, 0);
+    expect(game.getEnergy(0)).toBe(60);
+  });
+});
+
+describe('orders', () => {
+  it('creates the configured number of orders with valid requirements', () => {
+    const { game } = makeGame();
+    expect(game.orders).toHaveLength(3);
+    for (const o of game.orders) {
+      expect(o.requirements.length).toBeGreaterThanOrEqual(1);
+      expect(o.requirements.length).toBeLessThanOrEqual(3);
+      for (const r of o.requirements) expect(r.level).toBe(1); // player level 1 rule
+    }
+  });
+
+  it('raises requested levels with player level and respects chain max', () => {
+    const { game } = gameWith([], { level: 3, orders: [] });
+    game.refreshOrders();
+    const levels = new Set(game.orders.flatMap((o) => o.requirements.map((r) => r.level)));
+    for (const l of levels) expect([1, 2]).toContain(l);
+    // chain b has max level 2, so never above
+    for (const o of game.orders)
+      for (const r of o.requirements) {
+        expect(r.level).toBeLessThanOrEqual(game.chainMaxLevel(r.chainId));
+      }
+  });
+
+  const order = (id: number, reqs: [string, number][]) => ({
+    id,
+    characterId: 'x',
+    requirements: reqs.map(([chainId, level]) => ({ chainId, level })),
+    rewardCoins: 30,
+    rewardXp: 8,
+  });
+
+  it('delivers: removes items, pays coin + xp, replaces order', () => {
+    const { game, rec } = gameWith([item(1, 'a', 1), item(2, 'b', 2), item(3, 'a', 1)], {
+      orders: [
+        order(1, [
+          ['a', 1],
+          ['b', 2],
+        ]),
+        order(2, [['a', 3]]),
+        order(3, [['a', 1]]),
+      ],
+      nextOrderId: 4,
+    });
+    expect(game.canDeliver(1)).toBe(true);
+    expect(game.canDeliver(2)).toBe(false);
+    expect(game.deliverOrder(1, 0)).toBe(true);
+    expect(game.coins).toBe(30);
+    expect(game.xp).toBe(8);
+    expect(game.cells.filter((c) => c.kind === 'item')).toHaveLength(1);
+    expect(game.orders).toHaveLength(3);
+    expect(game.orders.find((o) => o.id === 1)).toBeUndefined();
+    expect(rec.count('OrderCompleted')).toBe(1);
+    expect(rec.count('OrderCreated')).toBe(1);
+    expect(rec.count('ItemRemoved')).toBe(2);
+  });
+
+  it('refuses delivery when items are missing and changes nothing', () => {
+    const { game } = gameWith([item(1, 'a', 1)], {
+      orders: [
+        order(1, [
+          ['a', 1],
+          ['a', 1],
+        ]),
+      ],
+    });
+    expect(game.deliverOrder(1, 0)).toBe(false);
+    expect(game.cells[0]).toMatchObject({ id: 1 });
+    expect(game.coins).toBe(0);
+  });
+
+  it('needs distinct items for duplicate requirements', () => {
+    const { game } = gameWith([item(1, 'a', 1), item(2, 'a', 1)], {
+      orders: [
+        order(1, [
+          ['a', 1],
+          ['a', 1],
+        ]),
+      ],
+    });
+    expect(game.canDeliver(1)).toBe(true);
+  });
+
+  it('reports needed item ids for highlighting', () => {
+    const { game } = gameWith([item(1, 'a', 1), item(2, 'a', 2)], {
+      orders: [order(1, [['a', 1]])],
+    });
+    expect([...game.neededItemIds()]).toEqual([1]);
+  });
+});
+
+describe('progression', () => {
+  it('levels up, fills energy, emits LevelUp', () => {
+    const { game, rec } = makeGame();
+    game.addEnergy(-8, 0);
+    game.addXp(20, 0);
+    expect(game.level).toBe(2);
+    expect(game.getEnergy(0)).toBe(10);
+    expect(rec.count('LevelUp')).toBe(1);
+    expect(rec.count('XpGained')).toBe(1);
+  });
+
+  it('can gain several levels at once and stops at max level', () => {
+    const { game, rec } = makeGame();
+    game.addXp(1000, 0);
+    expect(game.level).toBe(3);
+    expect(rec.count('LevelUp')).toBe(2);
+    expect(game.xpForNextLevel()).toBeNull();
+    game.addXp(10, 0);
+    expect(game.level).toBe(3);
+  });
+
+  it('does not reduce overflowed energy on level up', () => {
+    const { game } = makeGame();
+    game.addEnergy(50, 0);
+    game.addXp(20, 0);
+    expect(game.getEnergy(0)).toBe(60);
+  });
+});
+
+describe('selling and shop', () => {
+  it('sells an item for coins by level', () => {
+    const { game, rec } = gameWith([item(1, 'a', 2)]);
+    expect(game.sellItem(1)).toBe(true);
+    expect(game.coins).toBe(3);
+    expect(game.cells[0]?.kind).toBe('empty');
+    expect(rec.names()).toEqual(['ItemRemoved', 'ItemSold', 'CoinsChanged']);
+  });
+
+  it('reuses the last sell value for higher levels and fails for unknown ids / generators', () => {
+    const { game } = gameWith([item(1, 'a', 3), { kind: 'generator', id: 2, generatorId: 'ga' }]);
+    expect(game.sellValue(7)).toBe(9);
+    expect(game.sellItem(99)).toBe(false);
+    expect(game.sellItem(2)).toBe(false);
+    expect(game.cells[1]?.kind).toBe('generator');
+  });
+
+  it('buys energy with coins', () => {
+    const { game, rec } = makeGame();
+    expect(game.buyShopItem('energy50', 0)).toBe('not_enough_coins');
+    expect(game.buyShopItem('nope', 0)).toBe('unknown_item');
+    game.addCoins(150);
+    expect(game.buyShopItem('energy50', 0)).toBe('ok');
+    expect(game.coins).toBe(50);
+    expect(game.getEnergy(0)).toBe(60);
+    expect(rec.count('ShopPurchased')).toBe(1);
+  });
+});
+
+describe('final condition', () => {
+  it('emits ChainMaxReached once per chain and FinalUnlocked when all chains maxed', () => {
+    const { game, rec } = gameWith([
+      item(1, 'a', 2),
+      item(2, 'a', 2),
+      item(3, 'b', 1),
+      item(4, 'b', 1),
+    ]);
+    game.moveItem(0, 1); // a3 (max)
+    expect(rec.count('ChainMaxReached')).toBe(1);
+    expect(game.finalUnlocked).toBe(false);
+    game.moveItem(2, 3); // b2 (max)
+    expect(rec.count('ChainMaxReached')).toBe(2);
+    expect(rec.count('FinalUnlocked')).toBe(1);
+    expect(game.finalUnlocked).toBe(true);
+  });
+
+  it('does not re-emit for an already maxed chain', () => {
+    const { game, rec } = gameWith([
+      item(1, 'a', 2),
+      item(2, 'a', 2),
+      item(3, 'a', 2),
+      item(4, 'a', 2),
+    ]);
+    game.moveItem(0, 1);
+    game.moveItem(2, 3);
+    expect(rec.count('ChainMaxReached')).toBe(1);
+  });
+
+  it('counts a max-level spawn from debug addItem', () => {
+    const { game, rec } = gameWith([]);
+    expect(game.addItem('b', 2)).not.toBeNull();
+    expect(rec.count('ChainMaxReached')).toBe(1);
+  });
+});
+
+describe('infrastructure', () => {
+  it('a throwing subscriber does not corrupt core state', () => {
+    const errors: unknown[] = [];
+    const bus = new EventBus((e) => errors.push(e));
+    bus.on('ItemMoved', () => {
+      throw new Error('boom');
+    });
+    const { game: base, content } = makeGame();
+    const state = base.snapshot();
+    state.cells[4] = item(50, 'a', 1);
+    const game = Game.fromState(content, mulberry32(1), bus, state);
+    expect(game.moveItem(4, 5)).toBe('moved');
+    expect(game.cells[5]).toMatchObject({ id: 50 });
+    expect(errors).toHaveLength(1);
+  });
+
+  it('snapshot is a deep copy and round-trips through fromState', () => {
+    const { game, bus, content } = makeGame();
+    const snap = game.snapshot();
+    snap.coins = 999;
+    expect(game.coins).toBe(0);
+    const again = Game.fromState(content, mulberry32(1), bus, game.snapshot());
+    expect(again.snapshot()).toEqual(game.snapshot());
+  });
+
+  it('starts from the configured layout', () => {
+    const base = testContent();
+    const content = testContent({
+      config: {
+        ...base.config,
+        start: {
+          generators: [{ generatorId: 'ga', col: 1, row: 1 }],
+          items: [{ chainId: 'b', level: 1, col: 2, row: 2 }],
+        },
+      },
+    });
+    const { game } = makeGame(content);
+    expect(game.cells[4]?.kind).toBe('generator');
+    expect(game.cells[8]).toMatchObject({ kind: 'item', chainId: 'b', level: 1 });
+    expect(game.coins).toBe(0);
+    expect(game.level).toBe(1);
+    expect(game.getEnergy(0)).toBe(10);
+  });
+});

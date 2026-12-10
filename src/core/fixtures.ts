@@ -1,0 +1,85 @@
+import { EventBus } from './eventBus';
+import type { GameEventName, GameEvents } from './events';
+import { Game } from './game';
+import { mulberry32 } from './rng';
+import type { GameContent } from './types';
+
+/** Small content set for tests (independent from src/data). */
+export function testContent(overrides: Partial<GameContent> = {}): GameContent {
+  return {
+    chains: [
+      { id: 'a', name: 'A', color: '#f00', levels: ['A1', 'A2', 'A3'] },
+      { id: 'b', name: 'B', color: '#0f0', levels: ['B1', 'B2'] },
+    ],
+    generators: [
+      {
+        id: 'ga',
+        name: 'GA',
+        chainId: 'a',
+        energyCost: 1,
+        spawnTable: [
+          { level: 1, weight: 85 },
+          { level: 2, weight: 15 },
+        ],
+      },
+    ],
+    orders: {
+      slots: 3,
+      minItems: 1,
+      maxItems: 3,
+      characters: ['x', 'y'],
+      levelRules: [
+        { fromLevel: 1, minItemLevel: 1, maxItemLevel: 1 },
+        { fromLevel: 3, minItemLevel: 1, maxItemLevel: 2 },
+      ],
+      coinPerItemLevel: 10,
+      xpPerItemLevel: 5,
+    },
+    shop: [{ id: 'energy50', name: '+50', cost: 100, effect: { type: 'energy', amount: 50 } }],
+    config: {
+      board: { cols: 3, rows: 3 },
+      energy: { max: 10, regenSeconds: 120 },
+      xpThresholds: [20, 50],
+      sellValues: [1, 3, 9],
+      start: { generators: [{ generatorId: 'ga', col: 0, row: 0 }], items: [] },
+    },
+    ...overrides,
+  };
+}
+
+export function recorder(bus: EventBus) {
+  const log: { name: GameEventName; payload: unknown }[] = [];
+  const names: GameEventName[] = [
+    'ItemMoved',
+    'ItemsSwapped',
+    'ItemsMerged',
+    'ItemSpawned',
+    'SpawnFailed',
+    'ItemRemoved',
+    'ItemSold',
+    'EnergyChanged',
+    'CoinsChanged',
+    'XpGained',
+    'LevelUp',
+    'OrderCreated',
+    'OrderCompleted',
+    'ChainMaxReached',
+    'FinalUnlocked',
+    'ShopPurchased',
+  ];
+  for (const n of names) bus.on(n, (p: GameEvents[typeof n]) => log.push({ name: n, payload: p }));
+  return {
+    log,
+    names: () => log.map((l) => l.name),
+    count: (n: GameEventName) => log.filter((l) => l.name === n).length,
+    clear: () => (log.length = 0),
+  };
+}
+
+export function makeGame(content = testContent(), seed = 1, now = 0) {
+  const bus = new EventBus((e) => {
+    throw e;
+  });
+  const game = Game.newGame(content, mulberry32(seed), bus, now);
+  return { game, bus, rec: recorder(bus), content };
+}
