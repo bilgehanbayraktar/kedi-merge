@@ -1,0 +1,49 @@
+[
+  {
+    "id": "kedi",
+    "name": "Kedi",
+    "color": "#f4a261",
+    "levels": [
+      "Yavru Kedi",
+      "Gri Kedi",
+      "Tombul Kedi",
+      "Şişko Kedi",
+      "Koltuk Kedisi",
+      "Dev Kedi",
+      "Kedi Tanrısı"
+    ]
+  },
+  {
+    "id": "latte",
+    "name": "Latte",
+    "color": "#a98467",
+    "levels": [
+      "Kahve Çekirdeği",
+      "Espresso",
+      "Latte",
+      "Ice Latte",
+      "Venti Ice Latte",
+      "Latte Kovası",
+      "Latte Havuzu"
+    ]
+  },
+  {
+    "id": "bira",
+    "name": "Bira",
+    "color": "#e9c46a",
+    "levels": ["Arpa", "Bira Şişesi", "Bira Bardağı", "6'lı Paket", "Bira Fıçısı", "Bira Fabrikası"]
+  },
+  {
+    "id": "iqos",
+    "name": "IQOS",
+    "color": "#2a9d8f",
+    "levels": [
+      "Tütün Çubuğu",
+      "IQOS",
+      "Çift IQOS",
+      "Şarj İstasyonu",
+      "IQOS Dükkanı",
+      "IQOS İmparatorluğu"
+    ]
+  }
+]

@@ -1,0 +1,8 @@
+[
+  {
+    "id": "energy50",
+    "name": "+50 Enerji",
+    "cost": 100,
+    "effect": { "type": "energy", "amount": 50 }
+  }
+]

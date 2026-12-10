@@ -1,0 +1,20 @@
+{
+  "slots": 3,
+  "minItems": 1,
+  "maxItems": 3,
+  "characters": [
+    { "id": "blg", "name": "Blg" },
+    { "id": "sevgilim", "name": "Sevgilim" },
+    { "id": "kedi", "name": "Kedi" }
+  ],
+  "levelRules": [
+    { "fromLevel": 1, "minItemLevel": 1, "maxItemLevel": 2 },
+    { "fromLevel": 3, "minItemLevel": 1, "maxItemLevel": 3 },
+    { "fromLevel": 5, "minItemLevel": 2, "maxItemLevel": 4 },
+    { "fromLevel": 8, "minItemLevel": 3, "maxItemLevel": 5 },
+    { "fromLevel": 11, "minItemLevel": 4, "maxItemLevel": 6 },
+    { "fromLevel": 14, "minItemLevel": 5, "maxItemLevel": 7 }
+  ],
+  "coinByLevel": [3, 7, 14, 30, 64, 132, 270],
+  "xpByLevel": [2, 4, 9, 19, 40, 82, 168]
+}

@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP), Milestone 2 tamam (core + testler).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
+Durum: **Faz 1 (MVP), Milestone 3 tamam (JSON içerik + zod doğrulama).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
 
 ## Teknoloji
 
@@ -58,3 +58,9 @@ Faz 1 MVP → 2 Sprite → 3 Animasyon/his → 4 Ses → 5 Şehir (`features.cit
 - Event'ler `src/core/events.ts`; `EventBus` abone hatalarını yutar (`onError`), core durumu bozulmaz.
 - Enerji `max` üstüne çıkabilir (mağaza); yenilenme sadece `max` altındayken çalışır.
 - Test içeriği `src/core/fixtures.ts` (src/data'dan bağımsız).
+
+## İçerik ve ekonomi (Milestone 3)
+
+- JSON dosyaları `src/data/`: `chains`, `generators`, `orders`, `shop`, `config`. Şema + çapraz referans doğrulaması `src/data/schema.ts` (`validateContent`, tüm hataları dosya/yol ile listeler → `ContentError`). Yükleme: `loadGameData()` (`src/data/index.ts`). Yeni zincir = `chains.json` kaydı (+ gerekirse `sellValues`/`coinByLevel`/`xpByLevel` tablolarını uzat; doğrulama uyarır).
+- Sipariş ödülü = istenen item'ların `coinByLevel` / `xpByLevel` tablo değerlerinin toplamı. Bir seviye-L item'ın enerji maliyeti ≈ 2^(L-1).
+- Ekonomi kuralları `src/data/economy.test.ts` ile korunur: satış değeri < 2^(L-1) × mağaza enerji fiyatı (sat + satın al döngüsüyle sınırsız coin yok); sipariş ödülünün enerji başına getirisi seviyeyle azalmaz. Denge değeri değiştirirken bu testi geçir.

@@ -211,6 +211,16 @@ describe('orders', () => {
       }
   });
 
+  it('pays the sum of per-level table values', () => {
+    const { game } = makeGame();
+    for (const o of game.orders) {
+      expect(o.rewardCoins).toBe(
+        o.requirements.reduce((s, r) => s + [10, 25, 60][r.level - 1]!, 0),
+      );
+      expect(o.rewardXp).toBe(o.requirements.reduce((s, r) => s + [5, 12, 30][r.level - 1]!, 0));
+    }
+  });
+
   const order = (id: number, reqs: [string, number][]) => ({
     id,
     characterId: 'x',

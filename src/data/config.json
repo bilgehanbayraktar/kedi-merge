@@ -1,0 +1,28 @@
+{
+  "board": { "cols": 7, "rows": 9 },
+  "energy": { "max": 100, "regenSeconds": 120 },
+  "xpThresholds": [20, 50, 95, 155, 235, 340, 470, 630, 825, 1060, 1340, 1670, 2060, 2510],
+  "sellValues": [1, 2, 5, 10, 20, 40, 80],
+  "start": {
+    "generators": [
+      { "generatorId": "kedi_yatagi", "col": 1, "row": 8 },
+      { "generatorId": "kahve_makinesi", "col": 2, "row": 8 },
+      { "generatorId": "buzdolabi", "col": 4, "row": 8 },
+      { "generatorId": "priz", "col": 5, "row": 8 }
+    ],
+    "items": [
+      { "chainId": "kedi", "level": 1, "col": 2, "row": 3 },
+      { "chainId": "kedi", "level": 1, "col": 3, "row": 3 },
+      { "chainId": "latte", "level": 1, "col": 2, "row": 5 },
+      { "chainId": "latte", "level": 1, "col": 3, "row": 5 },
+      { "chainId": "bira", "level": 1, "col": 4, "row": 3 },
+      { "chainId": "bira", "level": 1, "col": 5, "row": 3 },
+      { "chainId": "iqos", "level": 1, "col": 4, "row": 5 },
+      { "chainId": "iqos", "level": 1, "col": 5, "row": 5 }
+    ]
+  },
+  "features": { "shop": true, "finalScreen": true, "city": false, "dailyReward": false },
+  "animator": "basic",
+  "hintText": "Aynı iki şeyi üst üste sürükle!",
+  "finalMessage": "Hepsini başardın! Seni çok seviyorum ❤️"
+}

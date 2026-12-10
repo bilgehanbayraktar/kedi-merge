@@ -27,13 +27,16 @@ export function testContent(overrides: Partial<GameContent> = {}): GameContent {
       slots: 3,
       minItems: 1,
       maxItems: 3,
-      characters: ['x', 'y'],
+      characters: [
+        { id: 'x', name: 'X' },
+        { id: 'y', name: 'Y' },
+      ],
       levelRules: [
         { fromLevel: 1, minItemLevel: 1, maxItemLevel: 1 },
         { fromLevel: 3, minItemLevel: 1, maxItemLevel: 2 },
       ],
-      coinPerItemLevel: 10,
-      xpPerItemLevel: 5,
+      coinByLevel: [10, 25, 60],
+      xpByLevel: [5, 12, 30],
     },
     shop: [{ id: 'energy50', name: '+50', cost: 100, effect: { type: 'energy', amount: 50 } }],
     config: {

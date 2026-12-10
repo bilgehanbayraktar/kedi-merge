@@ -357,14 +357,16 @@ export class Game {
       const hi = Math.min(rule?.maxItemLevel ?? 1, chain.levels.length);
       requirements.push({ chainId: chain.id, level: randInt(this.rng, lo, Math.max(lo, hi)) });
     }
-    const levelSum = requirements.reduce((s, r) => s + r.level, 0);
-    const characterId = rules.characters[randInt(this.rng, 0, rules.characters.length - 1)] ?? '';
+    const sum = (table: number[]) =>
+      requirements.reduce((s, r) => s + (table[r.level - 1] ?? 0), 0);
+    const characterId =
+      rules.characters[randInt(this.rng, 0, rules.characters.length - 1)]?.id ?? '';
     return {
       id: this.s.nextOrderId++,
       characterId,
       requirements,
-      rewardCoins: levelSum * rules.coinPerItemLevel,
-      rewardXp: levelSum * rules.xpPerItemLevel,
+      rewardCoins: sum(rules.coinByLevel),
+      rewardXp: sum(rules.xpByLevel),
     };
   }
 
