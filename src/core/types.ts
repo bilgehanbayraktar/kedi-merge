@@ -50,10 +50,11 @@ export interface OrderRules {
   slots: number;
   minItems: number;
   maxItems: number;
-  characters: string[];
+  characters: { id: string; name: string }[];
   levelRules: OrderLevelRule[];
-  coinPerItemLevel: number;
-  xpPerItemLevel: number;
+  /** Reward per requested item, indexed by item level-1. Order reward = sum over its items. */
+  coinByLevel: number[];
+  xpByLevel: number[];
 }
 
 export type ShopEffect = { type: 'energy'; amount: number };

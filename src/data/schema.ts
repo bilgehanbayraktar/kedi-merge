@@ -1,0 +1,214 @@
+import { z } from 'zod';
+import type { CoreConfig, GameContent } from '../core/types';
+
+const id = z.string().regex(/^[a-z0-9_]+$/, 'must be lowercase letters, digits or _');
+const posInt = z.number().int().positive();
+const numTable = z.array(z.number().nonnegative()).min(1);
+
+export const chainsSchema = z
+  .array(
+    z.object({
+      id,
+      name: z.string().min(1),
+      color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'must be #rrggbb'),
+      levels: z.array(z.string().min(1)).min(2),
+    }),
+  )
+  .min(1);
+
+export const generatorsSchema = z
+  .array(
+    z.object({
+      id,
+      name: z.string().min(1),
+      chainId: id,
+      energyCost: z.number().int().nonnegative(),
+      spawnTable: z.array(z.object({ level: posInt, weight: z.number().positive() })).min(1),
+      cooldownSeconds: z.number().nonnegative().optional(),
+    }),
+  )
+  .min(1);
+
+export const ordersSchema = z.object({
+  slots: posInt,
+  minItems: posInt,
+  maxItems: posInt,
+  characters: z.array(z.object({ id, name: z.string().min(1) })).min(1),
+  levelRules: z
+    .array(z.object({ fromLevel: posInt, minItemLevel: posInt, maxItemLevel: posInt }))
+    .min(1),
+  coinByLevel: numTable,
+  xpByLevel: numTable,
+});
+
+export const shopSchema = z.array(
+  z.object({
+    id,
+    name: z.string().min(1),
+    cost: posInt,
+    effect: z.object({ type: z.literal('energy'), amount: posInt }),
+  }),
+);
+
+export const configSchema = z.object({
+  board: z.object({ cols: posInt, rows: posInt }),
+  energy: z.object({ max: posInt, regenSeconds: posInt }),
+  xpThresholds: z.array(posInt),
+  sellValues: numTable,
+  start: z.object({
+    generators: z.array(
+      z.object({ generatorId: id, col: z.number().int().min(0), row: z.number().int().min(0) }),
+    ),
+    items: z.array(
+      z.object({
+        chainId: id,
+        level: posInt,
+        col: z.number().int().min(0),
+        row: z.number().int().min(0),
+      }),
+    ),
+  }),
+  features: z.record(z.string(), z.boolean()),
+  animator: z.enum(['noop', 'basic']),
+  hintText: z.string(),
+  finalMessage: z.string(),
+  /** Optional photo shown on the final screen (path under public/). */
+  finalImage: z.string().optional(),
+});
+
+export type FullConfig = z.infer<typeof configSchema> & CoreConfig;
+
+export interface RawContent {
+  chains: unknown;
+  generators: unknown;
+  orders: unknown;
+  shop: unknown;
+  config: unknown;
+}
+
+export interface GameData {
+  content: GameContent;
+  config: FullConfig;
+}
+
+export class ContentError extends Error {
+  constructor(readonly problems: string[]) {
+    super(`Invalid game content:\n - ${problems.join('\n - ')}`);
+    this.name = 'ContentError';
+  }
+}
+
+function parse<T>(file: string, schema: z.ZodType<T>, raw: unknown, problems: string[]): T | null {
+  const r = schema.safeParse(raw);
+  if (r.success) return r.data;
+  for (const issue of r.error.issues) {
+    problems.push(`${file}: ${issue.path.join('.') || '(root)'}: ${issue.message}`);
+  }
+  return null;
+}
+
+/** Validate raw JSON (schema + cross references). Throws ContentError listing every problem. */
+export function validateContent(raw: RawContent): GameData {
+  const problems: string[] = [];
+  const chains = parse('chains.json', chainsSchema, raw.chains, problems);
+  const generators = parse('generators.json', generatorsSchema, raw.generators, problems);
+  const orders = parse('orders.json', ordersSchema, raw.orders, problems);
+  const shop = parse('shop.json', shopSchema, raw.shop, problems);
+  const config = parse('config.json', configSchema, raw.config, problems);
+  if (!chains || !generators || !orders || !shop || !config) throw new ContentError(problems);
+
+  const dup = (file: string, ids: string[]) => {
+    for (const x of new Set(ids.filter((v, i) => ids.indexOf(v) !== i)))
+      problems.push(`${file}: duplicate id "${x}"`);
+  };
+  dup(
+    'chains.json',
+    chains.map((c) => c.id),
+  );
+  dup(
+    'generators.json',
+    generators.map((g) => g.id),
+  );
+  dup(
+    'shop.json',
+    shop.map((s) => s.id),
+  );
+  dup(
+    'orders.json characters',
+    orders.characters.map((c) => c.id),
+  );
+
+  const chainById = new Map(chains.map((c) => [c.id, c]));
+  const maxLevelAny = Math.max(...chains.map((c) => c.levels.length));
+
+  generators.forEach((g, i) => {
+    const chain = chainById.get(g.chainId);
+    if (!chain)
+      return void problems.push(`generators.json: [${i}].chainId: unknown chain "${g.chainId}"`);
+    g.spawnTable.forEach((e, j) => {
+      if (e.level > chain.levels.length)
+        problems.push(
+          `generators.json: [${i}].spawnTable[${j}].level: ${e.level} exceeds max level ${chain.levels.length} of chain "${chain.id}"`,
+        );
+    });
+  });
+
+  if (orders.minItems > orders.maxItems)
+    problems.push('orders.json: minItems is greater than maxItems');
+  const rules = orders.levelRules;
+  if (!rules.some((r) => r.fromLevel === 1))
+    problems.push('orders.json: levelRules needs a rule with fromLevel 1');
+  rules.forEach((r, i) => {
+    if (r.minItemLevel > r.maxItemLevel)
+      problems.push(`orders.json: levelRules[${i}]: minItemLevel > maxItemLevel`);
+  });
+  for (const key of ['coinByLevel', 'xpByLevel'] as const) {
+    if (orders[key].length < maxLevelAny)
+      problems.push(
+        `orders.json: ${key} has ${orders[key].length} entries, need at least ${maxLevelAny} (longest chain)`,
+      );
+  }
+
+  if (config.sellValues.length < maxLevelAny)
+    problems.push(
+      `config.json: sellValues has ${config.sellValues.length} entries, need at least ${maxLevelAny} (longest chain)`,
+    );
+  if (config.xpThresholds.some((t, i, a) => i > 0 && t <= (a[i - 1] as number)))
+    problems.push('config.json: xpThresholds must be strictly increasing');
+
+  const generatorIds = new Set(generators.map((g) => g.id));
+  const taken = new Set<number>();
+  const place = (what: string, col: number, row: number) => {
+    if (col >= config.board.cols || row >= config.board.rows)
+      return void problems.push(
+        `config.json: start.${what}: (${col},${row}) is outside the ${config.board.cols}x${config.board.rows} board`,
+      );
+    const k = row * config.board.cols + col;
+    if (taken.has(k))
+      problems.push(`config.json: start.${what}: cell (${col},${row}) is used twice`);
+    taken.add(k);
+  };
+  config.start.generators.forEach((g, i) => {
+    if (!generatorIds.has(g.generatorId))
+      problems.push(
+        `config.json: start.generators[${i}].generatorId: unknown generator "${g.generatorId}"`,
+      );
+    place(`generators[${i}]`, g.col, g.row);
+  });
+  config.start.items.forEach((it, i) => {
+    const chain = chainById.get(it.chainId);
+    if (!chain)
+      problems.push(`config.json: start.items[${i}].chainId: unknown chain "${it.chainId}"`);
+    else if (it.level > chain.levels.length)
+      problems.push(
+        `config.json: start.items[${i}].level: ${it.level} exceeds max level ${chain.levels.length}`,
+      );
+    place(`items[${i}]`, it.col, it.row);
+  });
+
+  if (problems.length) throw new ContentError(problems);
+  return {
+    content: { chains, generators, orders, shop, config },
+    config,
+  };
+}

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "kedi_yatagi",
+    "name": "Kedi Yatağı",
+    "chainId": "kedi",
+    "energyCost": 1,
+    "spawnTable": [
+      { "level": 1, "weight": 85 },
+      { "level": 2, "weight": 15 }
+    ]
+  },
+  {
+    "id": "kahve_makinesi",
+    "name": "Kahve Makinesi",
+    "chainId": "latte",
+    "energyCost": 1,
+    "spawnTable": [
+      { "level": 1, "weight": 85 },
+      { "level": 2, "weight": 15 }
+    ]
+  },
+  {
+    "id": "buzdolabi",
+    "name": "Buzdolabı",
+    "chainId": "bira",
+    "energyCost": 1,
+    "spawnTable": [
+      { "level": 1, "weight": 85 },
+      { "level": 2, "weight": 15 }
+    ]
+  },
+  {
+    "id": "priz",
+    "name": "Priz",
+    "chainId": "iqos",
+    "energyCost": 1,
+    "spawnTable": [
+      { "level": 1, "weight": 85 },
+      { "level": 2, "weight": 15 }
+    ]
+  }
+]

@@ -1,0 +1,106 @@
+import { describe, expect, it } from 'vitest';
+import { loadGameData, rawContent } from './index';
+import { ContentError, validateContent, type RawContent } from './schema';
+
+const fresh = (): RawContent => JSON.parse(JSON.stringify(rawContent)) as RawContent;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const any = (v: unknown) => v as any;
+
+function problems(mutate: (r: RawContent) => void): string[] {
+  const r = fresh();
+  mutate(r);
+  try {
+    validateContent(r);
+  } catch (e) {
+    expect(e).toBeInstanceOf(ContentError);
+    return (e as ContentError).problems;
+  }
+  throw new Error('expected validation to fail');
+}
+
+describe('bundled content', () => {
+  it('validates', () => {
+    const { content } = loadGameData();
+    expect(content.chains.map((c) => c.id)).toEqual(['kedi', 'latte', 'bira', 'iqos']);
+    expect(content.generators).toHaveLength(4);
+    expect(content.chains.map((c) => c.levels.length)).toEqual([7, 7, 6, 6]);
+  });
+
+  it('every generator targets an existing chain', () => {
+    const { content } = loadGameData();
+    const ids = new Set(content.chains.map((c) => c.id));
+    for (const g of content.generators) expect(ids.has(g.chainId)).toBe(true);
+  });
+});
+
+describe('validation errors', () => {
+  it('reports schema problems with file and path', () => {
+    const p = problems((r) => (any(r.chains)[0].color = 'red'));
+    expect(p[0]).toMatch(/^chains\.json: 0\.color:/);
+  });
+
+  it('reports a wrong type in config', () => {
+    const p = problems((r) => (any(r.config).energy.max = 'many'));
+    expect(p.some((x) => x.startsWith('config.json: energy.max'))).toBe(true);
+  });
+
+  it('collects problems from several files at once', () => {
+    const p = problems((r) => {
+      any(r.chains)[0].color = 'red';
+      any(r.shop)[0].cost = -1;
+    });
+    expect(p.some((x) => x.startsWith('chains.json'))).toBe(true);
+    expect(p.some((x) => x.startsWith('shop.json'))).toBe(true);
+  });
+
+  it('rejects unknown chain / generator references', () => {
+    expect(problems((r) => (any(r.generators)[0].chainId = 'yok'))[0]).toMatch(
+      /unknown chain "yok"/,
+    );
+    expect(problems((r) => (any(r.config).start.generators[0].generatorId = 'yok'))[0]).toMatch(
+      /unknown generator "yok"/,
+    );
+  });
+
+  it('rejects spawn levels beyond the chain max', () => {
+    const p = problems((r) => any(r.generators)[0].spawnTable.push({ level: 99, weight: 1 }));
+    expect(p[0]).toMatch(/exceeds max level/);
+  });
+
+  it('rejects duplicate ids', () => {
+    const p = problems((r) => (any(r.chains)[1].id = 'kedi'));
+    expect(p.some((x) => x.includes('duplicate id "kedi"'))).toBe(true);
+  });
+
+  it('rejects start layouts outside the board or overlapping', () => {
+    expect(problems((r) => (any(r.config).start.items[0].col = 50))[0]).toMatch(/outside/);
+    expect(
+      problems((r) => {
+        const s = any(r.config).start;
+        s.items[0].col = s.generators[0].col;
+        s.items[0].row = s.generators[0].row;
+      })[0],
+    ).toMatch(/used twice/);
+  });
+
+  it('rejects reward / sell tables shorter than the longest chain', () => {
+    expect(problems((r) => any(r.orders).coinByLevel.pop())[0]).toMatch(/coinByLevel/);
+    expect(problems((r) => any(r.config).sellValues.pop())[0]).toMatch(/sellValues/);
+  });
+
+  it('rejects non-increasing xp thresholds and inverted order rules', () => {
+    expect(problems((r) => (any(r.config).xpThresholds[2] = 1))[0]).toMatch(/strictly increasing/);
+    expect(
+      problems((r) => {
+        any(r.orders).levelRules[0].minItemLevel = 5;
+        any(r.orders).levelRules[0].maxItemLevel = 1;
+      })[0],
+    ).toMatch(/minItemLevel > maxItemLevel/);
+  });
+
+  it('rejects an unknown animator and a missing root file', () => {
+    expect(problems((r) => (any(r.config).animator = 'fancy'))[0]).toMatch(/animator/);
+    const p = problems((r) => (r.orders = undefined));
+    expect(p[0]).toMatch(/^orders\.json/);
+  });
+});
