@@ -1,0 +1,53 @@
+# Kedi Merge
+
+Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
+Durum: **Faz 1 (MVP), Milestone 1 tamam (iskelet).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
+
+## Teknoloji
+
+Vite + TypeScript (strict) + Phaser 3, vite-plugin-pwa, Vitest, ESLint + Prettier, GitHub Pages (Actions, Vite `base`).
+
+## Mimari özeti
+
+Katmanlar tek yönlüdür: `core` hiçbir şeye bağımlı değil; diğerleri core'u çağırır ve olaylarını dinler.
+
+| Klasör          | Rol                                                                                                                                                                                                     |
+| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/core/`     | Saf TS oyun mantığı (board, merge, generator, energy, orders, economy, progression). Phaser/DOM/tarayıcı API YOK. Zaman → `now: number` parametresi. Rastgelelik → enjekte edilen RNG (testte seed'li). |
+| `src/data/`     | Tüm içerik ve denge JSON'da (`chains`, `generators`, `orders`, `config`, ...). Kodda sabit içerik yok.                                                                                                  |
+| `src/scenes/`   | Phaser sahneleri; sadece core'u çağırır, olayları dinler.                                                                                                                                               |
+| `src/render/`   | Item, üretici, UI bileşenleri (Button, Panel, Popup, Toast).                                                                                                                                            |
+| `src/fx/`       | `Animator` arayüzü; `BasicAnimator` (MVP), `JuicyAnimator` (Faz 3).                                                                                                                                     |
+| `src/audio/`    | `AudioService` arayüzü; `SilentAudio` (MVP).                                                                                                                                                            |
+| `src/assets/`   | `registry.ts` + `AssetLoader`.                                                                                                                                                                          |
+| `src/platform/` | localStorage, kayıt/migrasyon, PWA, görünürlük olayları.                                                                                                                                                |
+| `src/debug/`    | Geliştirici paneli.                                                                                                                                                                                     |
+
+## Konvansiyonlar
+
+- **Event'ler:** Core durum değişikliklerini tipli domain event olarak yayınlar. Tüm isim ve payload tipleri yalnızca `src/core/events.ts` içinde. Yeni özellik = yeni abone; core değişmez.
+- **Core animasyonu beklemez.** Durum anında güncellenir, animasyon sadece görseldir.
+- **Asset registry:** anahtarlar `item:kedi:3`, `generator:kahve_makinesi`, `ui:coin`, `char:sevgilim`. Sprite yoksa placeholder; ikisi aynı boyut/hizayı kullanır.
+- **Sprite dosyaları:** `public/sprites/items/{zincirId}_{seviye}.png`, `generators/{id}.png`, `ui/{isim}.png`, `characters/{id}.png`. 48x48, şeffaf, pixel art. `npm run sprites:manifest` manifesti üretir. Eksik dosya hata vermez.
+- **JSON şemaları:** açılışta doğrulanır (zod); dev modda net hata mesajı.
+- **Kayıt:** localStorage, `saveVersion`. Yeni kayıt alanı = `src/platform/save/migrations.ts`'e migrasyon. 500 ms debounce + `visibilitychange`'de anında kayıt. Bozuk kayıtta `save_backup`, o da bozuksa sıfırdan.
+- **Feature flag'ler:** `config.json` → `features` (`shop`, `finalScreen`, `city`, `dailyReward`...).
+- Phaser: `pixelArt: true`, `roundPixels: true`, 720x1280, `Scale.FIT`.
+- `prefers-reduced-motion` açıksa animasyonlar kısalır.
+
+## Komutlar
+
+```
+npm run dev              # geliştirme sunucusu
+npm run build            # tsc + vite build
+npm run lint             # eslint
+npm test                 # vitest
+npm run sprites:manifest # public/sprites/manifest.json üret
+npm run icons            # placeholder PWA ikonları
+```
+
+Her milestone sonunda `lint`, `test`, `build` geçmeli ve git commit atılmalı.
+
+## Yol haritası
+
+Faz 1 MVP → 2 Sprite → 3 Animasyon/his → 4 Ses → 5 Şehir (`features.city`) → 6 Ek içerik. Bu dosyayı her fazda güncel tut.

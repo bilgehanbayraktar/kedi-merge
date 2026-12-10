@@ -1,0 +1,4 @@
+dist
+node_modules
+public/sprites/manifest.json
+package-lock.json
