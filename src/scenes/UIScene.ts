@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { addDebugButton, openDebugPanel } from '../debug/panel';
 import { copyText, openTextDialog } from '../platform/textDialog';
 import { settingsPopup } from '../render/ui/settings';
 import { ItemRenderer } from '../render/ItemRenderer';
@@ -58,6 +59,22 @@ export class UIScene extends Phaser.Scene {
     this.createHud();
     this.createOrders();
     this.watchProgress();
+    if (import.meta.env.DEV) addDebugButton(() => this.openDebug());
+  }
+
+  private openDebug(): void {
+    const { game, ui, save, now } = this.ctx;
+    openDebugPanel({
+      game,
+      now,
+      resetSave: () => {
+        save.reset();
+        window.location.reload();
+      },
+      showFinal: () => this.showFinal(),
+      onOpen: () => ui.openModal(),
+      onClose: () => ui.closeModal(),
+    });
   }
 
   override update(): void {
@@ -135,6 +152,7 @@ export class UIScene extends Phaser.Scene {
       exportSave: () => this.exportSave(),
       importSave: () => this.importSave(),
       resetSave: () => void this.resetSave(),
+      openDebug: () => this.openDebug(),
       showFinal: game.finalUnlocked && config.features.finalScreen ? () => this.showFinal() : null,
     });
   }

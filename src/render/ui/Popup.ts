@@ -19,7 +19,7 @@ export interface ModalBox {
 export function openModal(
   scene: Phaser.Scene,
   ui: UiState,
-  opts: { title: string; width?: number; height: number },
+  opts: { title: string; width?: number; height: number; onTitleTap?: () => void },
 ): ModalBox {
   ui.openModal();
   const width = opts.width ?? 560;
@@ -36,6 +36,7 @@ export function openModal(
     fontSize: '36px',
     fontStyle: 'bold',
   }).setOrigin(0.5);
+  if (opts.onTitleTap) title.setInteractive().on('pointerup', opts.onTitleTap);
   root.add([blocker, panel, title]);
   let open = true;
   const close = () => {

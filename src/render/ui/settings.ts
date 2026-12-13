@@ -13,6 +13,8 @@ export interface SettingsActions {
   resetSave: () => void;
   /** Present once the final is unlocked. */
   showFinal: (() => void) | null;
+  /** Hidden gesture: the title tapped five times. */
+  openDebug: () => void;
 }
 
 export function settingsPopup(scene: Phaser.Scene, ui: UiState, actions: SettingsActions): void {
@@ -35,7 +37,16 @@ export function settingsPopup(scene: Phaser.Scene, ui: UiState, actions: Setting
   if (showFinal) rows.push({ label: () => 'Final Mesajı', run: showFinal });
 
   const row = 88;
-  const box = openModal(scene, ui, { title: 'Ayarlar', height: 220 + rows.length * row });
+  let taps = 0;
+  const box = openModal(scene, ui, {
+    title: 'Ayarlar',
+    height: 220 + rows.length * row,
+    onTitleTap: () => {
+      if (++taps < 5) return;
+      box.close();
+      actions.openDebug();
+    },
+  });
   rows.forEach((entry, i) => {
     const button: Button = new Button(
       scene,
