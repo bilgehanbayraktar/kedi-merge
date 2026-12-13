@@ -31,6 +31,8 @@ export interface AppContext {
   animator: Animator;
   ui: UiState;
   selection: Selection;
+  /** Wall clock in ms. The core never reads time itself. */
+  now: () => number;
   /** Filled by BootScene once sprites are loaded. */
   assets: AssetRegistry;
 }

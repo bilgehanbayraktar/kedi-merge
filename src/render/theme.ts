@@ -5,6 +5,7 @@ export const LAYOUT = {
   cell: 96,
   boardX: 24,
   boardY: 330,
+  hudY: 16,
   infoY: 1204,
 } as const;
 

@@ -1,19 +1,23 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, LAYOUT } from '../render/theme';
 import { Button } from '../render/ui/Button';
+import { Hud } from '../render/ui/Hud';
 import { Panel } from '../render/ui/Panel';
 import { confirmPopup } from '../render/ui/Popup';
 import { makeText } from '../render/ui/text';
+import { Toast } from '../render/ui/Toast';
 import { getContext, type AppContext } from './context';
 
 const BAR_HEIGHT = 72;
 const MARGIN = 12;
 
-/** HUD drawn above the board. Milestone 4: info bar with the sell button. */
+/** Everything drawn above the board: top bar, info bar, toasts and popups. */
 export class UIScene extends Phaser.Scene {
   private ctx!: AppContext;
   private info!: Phaser.GameObjects.Text;
   private sellButton!: Button;
+  private hud!: Hud;
+  private toast!: Toast;
 
   constructor() {
     super('UI');
@@ -33,6 +37,23 @@ export class UIScene extends Phaser.Scene {
     });
     this.ctx.selection.onChange(() => this.refresh());
     this.refresh();
+    this.createHud();
+  }
+
+  private createHud(): void {
+    const { game, bus, config, assets, now } = this.ctx;
+    this.hud = new Hud(this, assets, game, config.energy.max, now);
+    this.toast = new Toast(this);
+    const refresh = () => this.hud.refresh();
+    bus.on('CoinsChanged', refresh);
+    bus.on('EnergyChanged', refresh);
+    bus.on('XpGained', refresh);
+    bus.on('LevelUp', refresh);
+    bus.on('SpawnFailed', ({ reason }) => {
+      this.toast.show(reason === 'no_energy' ? 'Enerjin bitti!' : 'Tahta dolu!');
+    });
+    // Keeps the countdown moving between regen events.
+    this.time.addEvent({ delay: 1000, loop: true, callback: refresh });
   }
 
   private refresh(): void {

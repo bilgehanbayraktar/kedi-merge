@@ -47,6 +47,17 @@ export class GameScene extends Phaser.Scene {
     this.ctx.selection.onChange(() => this.drawHighlight());
 
     this.scene.launch('UI');
+
+    this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tick() });
+    const onVisible = () => {
+      if (!document.hidden) this.tick();
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    this.events.once('shutdown', () => document.removeEventListener('visibilitychange', onVisible));
+  }
+
+  private tick(): void {
+    this.ctx.game.tick(this.ctx.now());
   }
 
   // ---------- Input ----------
@@ -87,6 +98,7 @@ export class GameScene extends Phaser.Scene {
     if (!view || from === null) return;
     if (!press.dragging) {
       this.ctx.selection.set(press.entityId);
+      if (view.kind === 'generator') this.ctx.game.tapGenerator(from, this.ctx.now());
       return;
     }
     view.setDepth(DEPTH.entity).setScale(1);

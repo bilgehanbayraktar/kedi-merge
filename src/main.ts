@@ -33,6 +33,7 @@ function start(): void {
     animator: createAnimator(config.animator),
     ui: new UiState(),
     selection: new Selection(),
+    now: () => Date.now(),
     assets: new AssetRegistry(),
   });
 }
