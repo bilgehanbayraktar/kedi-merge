@@ -69,7 +69,22 @@ export const configSchema = z.object({
     ),
   }),
   features: z.record(z.string(), z.boolean()),
-  animator: z.enum(['noop', 'basic']),
+  animator: z.object({
+    type: z.enum(['noop', 'basic']),
+    /** Milliseconds. */
+    durations: z.object({
+      move: posInt,
+      mergeSlide: posInt,
+      mergePop: posInt,
+      spawn: posInt,
+      deliver: posInt,
+      sell: posInt,
+      invalid: posInt,
+      press: posInt,
+      shake: posInt,
+      breathe: posInt,
+    }),
+  }),
   hintText: z.string(),
   finalMessage: z.string(),
   /** Optional photo shown on the final screen (path under public/). */

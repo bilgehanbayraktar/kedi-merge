@@ -131,7 +131,7 @@ export function addDebugButton(onClick: () => void): void {
   b.textContent = '🐞';
   b.setAttribute('aria-label', 'Geliştirici paneli');
   b.style.cssText =
-    'position:fixed;right:4px;bottom:4px;z-index:5;border:0;border-radius:50%;width:32px;height:32px;opacity:.5;';
+    'position:fixed;right:4px;top:50%;z-index:5;border:0;border-radius:50%;width:32px;height:32px;opacity:.5;';
   b.addEventListener('click', onClick);
   document.body.append(b);
 }

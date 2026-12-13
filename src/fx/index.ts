@@ -1,15 +1,20 @@
+import type Phaser from 'phaser';
 import type { Animator } from './Animator';
+import { BasicAnimator, type Durations } from './BasicAnimator';
 import { NoopAnimator } from './NoopAnimator';
 
-export type AnimatorName = 'noop' | 'basic';
+export interface AnimatorConfig {
+  /** A 'juicy' animator joins in phase 3. */
+  type: 'noop' | 'basic';
+  durations: Durations;
+}
 
-/** Chosen from config.json -> animator. 'basic' arrives in Milestone 9; until then it falls back to Noop. */
-export function createAnimator(name: AnimatorName): Animator {
-  switch (name) {
-    case 'noop':
-    case 'basic':
-      return new NoopAnimator();
-  }
+/** Chosen from config.json -> animator. */
+export function createAnimator(scene: Phaser.Scene, config: AnimatorConfig): Animator {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return config.type === 'basic'
+    ? new BasicAnimator(scene, config.durations, reduced)
+    : new NoopAnimator();
 }
 
 export type { Animator, Point } from './Animator';

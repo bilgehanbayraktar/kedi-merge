@@ -1,5 +1,5 @@
 /** Board geometry. Phaser-free so it can be unit tested. */
-import { LAYOUT } from './theme';
+import { DRAG_LIFT, LAYOUT } from './theme';
 
 export function cellCenter(index: number, cols: number): { x: number; y: number } {
   const { cell, boardX, boardY } = LAYOUT;
@@ -16,4 +16,10 @@ export function cellAt(x: number, y: number, cols: number, rows: number): number
   const row = Math.floor((y - boardY) / cell);
   if (col < 0 || col >= cols || row < 0 || row >= rows) return null;
   return row * cols + col;
+}
+
+/** Cell a dragged item lands on: judged where the item is drawn, not under the finger. */
+export function dropCell(px: number, py: number, cols: number, rows: number): number | null {
+  if (py >= LAYOUT.infoY) return null; // finger on the info bar: cancel
+  return cellAt(px, py - DRAG_LIFT, cols, rows);
 }

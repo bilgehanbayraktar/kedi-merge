@@ -13,6 +13,9 @@ export const LAYOUT = {
 /** Item/generator box. Sprites are stretched to it whatever their pixel size; placeholders fill it too. */
 export const ENTITY_SIZE = 96;
 
+/** While dragging, the item floats this far above the finger so it stays visible. */
+export const DRAG_LIFT = 56;
+
 export const COLORS = {
   bg: 0xfde7ef,
   boardBg: 0xf6cfdc,

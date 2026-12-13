@@ -22,7 +22,21 @@
     ]
   },
   "features": { "shop": true, "finalScreen": true, "city": false, "dailyReward": false },
-  "animator": "basic",
+  "animator": {
+    "type": "basic",
+    "durations": {
+      "move": 180,
+      "mergeSlide": 220,
+      "mergePop": 300,
+      "spawn": 280,
+      "deliver": 300,
+      "sell": 250,
+      "invalid": 240,
+      "press": 100,
+      "shake": 110,
+      "breathe": 1300
+    }
+  },
   "hintText": "Aynı iki şeyi üst üste sürükle!",
   "finalMessage": "Tebrikler! Tüm zincirleri tamamladın."
 }

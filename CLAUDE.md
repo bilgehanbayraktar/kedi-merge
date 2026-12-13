@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP), Milestone 8 tamam (debug paneli).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
+Durum: **Faz 1 (MVP), Milestone 9 tamam (animasyonlar).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
 
 Teknik spesifikasyon ve yol haritası: `SPEC.md`. Gerçek final mesajı ve fotoğrafı repoya yazılmaz, yalnızca GitHub secret'ında durur.
 
@@ -69,15 +69,15 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir. PWA i
 - `src/platform/save/`: `codec` (zod + içerikle uyum kontrolü), `migrations`, `store` (`kedi-merge:save`, `save_backup`; okunamayan kayıt `save_unreadable` altında saklanır), `session` (500 ms debounce, dışa/içe aktarma, sıfırlama). Yeni domain event eklenince `session.ts`'teki `EVENTS` listesine de eklenir (derleme zorlar).
 - `GameState` veya `Settings` değişirse: `SAVE_VERSION`'ı artır, `migrations.ts`'e adım ve test ekle.
 
+## Animasyon (Milestone 9)
+
+- `BasicAnimator` (`src/fx/`): kayarak birleşme + squash/stretch pop-in, partikül, hafif sarsıntı, sürüklerken kaldırma/gölge, hedef parlaması, geçersiz bırakmada sallanma, üretici nefesi/basılması. Süreler `config.json` → `animator.durations`; `prefers-reduced-motion` süreleri kısaltır, döngü/partikül/sarsıntıyı kapatır.
+- Animatörü `GameScene` kurar. Tek seferlik tween'ler container'da, sonsuz döngüler `EntityView.art`'ta (çakışmasınlar).
+- Sürüklenen item parmağın `DRAG_LIFT` kadar üstünde; bırakma hücresi item'ın durduğu yere göre (`dropCell`).
+
 ## Bilinen eksikler / yapılacaklar
 
-Telefon testi geri bildirimi; Milestone 9'da yapılacak (Faz 3 `JuicyAnimator`'ın temel kısmı buraya taşındı, kalan cila Faz 3'te). `prefers-reduced-motion` desteği kalır.
-
-- Sürükleme ve birleştirme şu an "boş" hissettiriyor; animasyonlar hızlı ve zayıf.
-- Birleştirme tween'leri yavaşlatılır (~200-300 ms, ease-out); süreler `config.json` → `animator.durations` altında, kodda sabit değil.
-- Birleştirme: iki item hedef hücreye kayıp birleşir, yeni item squash/stretch ile pop-in yapar, küçük partikül patlaması ve çok hafif ekran sarsıntısı.
-- Sürükleme: item parmağın biraz üstünde, hafif büyük ve gölgeli; birleşebilecek hedefler parlar/nefes alır; geçersiz bırakmada kısa sallanma ve geri dönüş.
-- Üreticiler: boştayken yavaş nefes, enerji yokken sönük, dokununca basılma hissi, üzerinde küçük `ui:energy` rozeti.
+Faz 3 `JuicyAnimator`'a kalan cila: coin uçuşu, seviye atlama kutlaması, boştaki item'larda nefes alma.
 
 ## Yol haritası
 

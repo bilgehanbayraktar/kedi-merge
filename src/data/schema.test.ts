@@ -99,7 +99,10 @@ describe('validation errors', () => {
   });
 
   it('rejects an unknown animator and a missing root file', () => {
-    expect(problems((r) => (any(r.config).animator = 'fancy'))[0]).toMatch(/animator/);
+    expect(problems((r) => (any(r.config).animator.type = 'fancy'))[0]).toMatch(/animator\.type/);
+    expect(problems((r) => delete any(r.config).animator.durations.mergePop)[0]).toMatch(
+      /mergePop/,
+    );
     const p = problems((r) => (r.orders = undefined));
     expect(p[0]).toMatch(/^orders\.json/);
   });

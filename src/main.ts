@@ -5,7 +5,6 @@ import { EventBus } from './core/eventBus';
 import { Game } from './core/game';
 import { mathRandomRng } from './core/rng';
 import { loadGameData } from './data';
-import { createAnimator } from './fx';
 import { SaveSession } from './platform/save/session';
 import { SaveStore } from './platform/save/store';
 import { DEFAULT_SETTINGS } from './platform/save/types';
@@ -52,7 +51,6 @@ function start(): void {
     audio,
     bus,
     config,
-    animator: createAnimator(config.animator),
     ui: new UiState(),
     selection: new Selection(),
     now: () => Date.now(),

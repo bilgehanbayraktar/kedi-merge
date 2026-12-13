@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import { assetKeys, type AssetRegistry } from '../assets/registry';
 import type { GameContent, GeneratorCell, ItemCell } from '../core/types';
 import { EntityView } from './EntityView';
-import { darken, ENTITY_SIZE, hexToInt } from './theme';
+import { COLORS, darken, ENTITY_SIZE, hexToInt } from './theme';
+import { makeIcon } from './ui/icon';
 import { makeText } from './ui/text';
 
 /**
@@ -22,7 +23,7 @@ export class ItemRenderer {
 
   private createItem(cell: ItemCell): EntityView {
     const view = new EntityView(this.scene, cell.id, 'item');
-    view.add(this.itemArt(cell.chainId, cell.level));
+    view.art.add(this.itemArt(cell.chainId, cell.level));
     return view;
   }
 
@@ -66,10 +67,20 @@ export class ItemRenderer {
 
   private createGenerator(cell: GeneratorCell): EntityView {
     const view = new EntityView(this.scene, cell.id, 'generator');
+    this.drawGenerator(view, cell);
+    // Energy badge: marks generators as "tap me, costs energy".
+    view.add([
+      this.scene.add.circle(32, -32, 16, 0xffffff).setStrokeStyle(2, COLORS.panelStroke),
+      makeIcon(this.scene, this.assets, 'energy', 32, -32, 28),
+    ]);
+    return view;
+  }
+
+  private drawGenerator(view: EntityView, cell: GeneratorCell): void {
     const key = assetKeys.generator(cell.generatorId);
     if (this.assets.has(key)) {
-      view.add(this.scene.add.image(0, 0, key).setDisplaySize(ENTITY_SIZE, ENTITY_SIZE));
-      return view;
+      view.art.add(this.scene.add.image(0, 0, key).setDisplaySize(ENTITY_SIZE, ENTITY_SIZE));
+      return;
     }
     const def = this.content.generators.find((g) => g.id === cell.generatorId);
     const chain = this.content.chains.find((c) => c.id === def?.chainId);
@@ -78,9 +89,6 @@ export class ItemRenderer {
     g.fillStyle(darken(color, 0.7), 1).fillCircle(0, 0, 44);
     g.fillStyle(color, 1).fillCircle(0, 0, 38);
     g.lineStyle(5, 0xffffff, 1).strokeCircle(0, 0, 41);
-    // badge marks it as a generator ("tap me")
-    g.fillStyle(0xffffff, 1).fillCircle(28, -28, 16);
-    g.lineStyle(3, darken(color, 0.55), 1).strokeCircle(28, -28, 16);
     const letter = makeText(this.scene, 0, 2, (def?.name ?? '?').charAt(0).toUpperCase(), {
       fontSize: '46px',
       fontStyle: 'bold',
@@ -88,12 +96,6 @@ export class ItemRenderer {
       stroke: '#000000',
       strokeThickness: 4,
     }).setOrigin(0.5);
-    const plus = makeText(this.scene, 28, -29, '+', {
-      fontSize: '26px',
-      fontStyle: 'bold',
-      color: '#' + darken(color, 0.55).toString(16).padStart(6, '0'),
-    }).setOrigin(0.5);
-    view.add([g, letter, plus]);
-    return view;
+    view.art.add([g, letter]);
   }
 }

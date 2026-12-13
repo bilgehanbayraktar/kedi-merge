@@ -4,7 +4,6 @@ import type { EventBus } from '../core/eventBus';
 import type { Game } from '../core/game';
 import type { FullConfig } from '../data/schema';
 import type { AudioService } from '../audio/AudioService';
-import type { Animator } from '../fx';
 import type { SaveSession } from '../platform/save/session';
 import type { UiState } from '../render/ui/UiState';
 
@@ -30,7 +29,6 @@ export interface AppContext {
   game: Game;
   bus: EventBus;
   config: FullConfig;
-  animator: Animator;
   ui: UiState;
   selection: Selection;
   save: SaveSession;

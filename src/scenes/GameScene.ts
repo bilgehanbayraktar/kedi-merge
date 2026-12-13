@@ -1,9 +1,10 @@
 import Phaser from 'phaser';
+import { createAnimator, type Animator } from '../fx';
 import type { Cell } from '../core/types';
-import { cellAt, cellCenter } from '../render/boardLayout';
+import { cellAt, cellCenter, dropCell } from '../render/boardLayout';
 import type { EntityView } from '../render/EntityView';
 import { ItemRenderer } from '../render/ItemRenderer';
-import { COLORS, LAYOUT } from '../render/theme';
+import { COLORS, DRAG_LIFT, LAYOUT } from '../render/theme';
 import { getContext, type AppContext } from './context';
 
 /** Pointer travel (game px) after which a press becomes a drag instead of a tap. */
@@ -26,6 +27,9 @@ export class GameScene extends Phaser.Scene {
   private highlight!: Phaser.GameObjects.Graphics;
   private needed!: Phaser.GameObjects.Graphics;
   private neededDirty = true;
+  private dimDirty = true;
+  private animator!: Animator;
+  private hinted: EntityView[] = [];
   private press: Press | null = null;
 
   constructor() {
@@ -34,6 +38,7 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     this.ctx = getContext(this);
+    this.animator = createAnimator(this, this.ctx.config.animator);
     this.itemRenderer = new ItemRenderer(this, this.ctx.game.content, this.ctx.assets);
     this.drawBoard();
     this.highlight = this.add.graphics().setDepth(DEPTH.selection);
@@ -48,6 +53,14 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerup', this.onUp, this);
     this.input.on('pointerupoutside', this.onUp, this);
     this.ctx.selection.onChange(() => this.drawHighlight());
+    this.ctx.bus.on('EnergyChanged', () => {
+      this.dimDirty = true;
+    });
+    this.ctx.bus.on('LevelUp', () => {
+      for (const view of this.views.values())
+        if (view.kind === 'generator')
+          void this.animator.levelUp(view).then(() => this.animator.idle(view));
+    });
 
     this.scene.launch('UI');
 
@@ -60,6 +73,10 @@ export class GameScene extends Phaser.Scene {
   }
 
   override update(): void {
+    if (this.dimDirty) {
+      this.dimDirty = false;
+      this.dimGenerators();
+    }
     // Redrawn once per frame: events fire while the core is still mid-operation.
     if (!this.neededDirty) return;
     this.neededDirty = false;
@@ -105,11 +122,12 @@ export class GameScene extends Phaser.Scene {
     if (!press.dragging) {
       if (Math.hypot(p.x - press.startX, p.y - press.startY) < DRAG_THRESHOLD) return;
       press.dragging = true;
-      this.tweens.killTweensOf(view);
-      view.setDepth(DEPTH.dragged).setScale(1.12);
+      view.setDepth(DEPTH.dragged);
+      this.animator.pickUp(view);
+      this.showHints(press.entityId);
       this.ctx.selection.set(press.entityId);
     }
-    view.setPosition(p.x, p.y);
+    view.setPosition(p.x, p.y - DRAG_LIFT);
   }
 
   private onUp(p: Phaser.Input.Pointer): void {
@@ -121,19 +139,59 @@ export class GameScene extends Phaser.Scene {
     if (!view || from === null) return;
     if (!press.dragging) {
       this.ctx.selection.set(press.entityId);
-      if (view.kind === 'generator') this.ctx.game.tapGenerator(from, this.ctx.now());
+      if (view.kind === 'generator') {
+        this.animator.press(view);
+        this.ctx.game.tapGenerator(from, this.ctx.now());
+      }
       return;
     }
-    view.setDepth(DEPTH.entity).setScale(1);
+    this.clearHints();
+    this.animator.putDown(view);
+    view.setDepth(DEPTH.entity);
+    if (view.kind === 'generator') this.animator.idle(view);
     const { cols, rows } = this.ctx.game;
-    const to = p.wasCanceled ? null : cellAt(p.x, p.y, cols, rows);
+    const to = p.wasCanceled ? null : dropCell(p.x, p.y, cols, rows);
     const result = to === null ? 'noop' : this.ctx.game.moveItem(from, to);
-    if (result === 'noop') void this.ctx.animator.invalidDrop(view, cellCenter(from, cols));
+    if (result !== 'noop') return;
+    const home = cellCenter(from, cols);
+    if (to === from) void this.animator.move(view, home);
+    else void this.animator.invalidDrop(view, home);
+  }
+
+  /** Lights up every item the dragged one could merge with. */
+  private showHints(draggedId: number): void {
+    const { game } = this.ctx;
+    const dragged = game.findItem(draggedId)?.item;
+    if (!dragged || dragged.level >= game.chainMaxLevel(dragged.chainId)) return;
+    for (const c of game.cells) {
+      if (c.kind !== 'item' || c.id === draggedId) continue;
+      if (c.chainId !== dragged.chainId || c.level !== dragged.level) continue;
+      const view = this.views.get(c.id);
+      if (!view) continue;
+      this.animator.hint(view, true);
+      this.hinted.push(view);
+    }
+  }
+
+  private clearHints(): void {
+    for (const view of this.hinted) if (view.active) this.animator.hint(view, false);
+    this.hinted = [];
+  }
+
+  /** Generators look sleepy while there is not enough energy to use them. */
+  private dimGenerators(): void {
+    const { game, now } = this.ctx;
+    const energy = game.getEnergy(now());
+    for (const c of game.cells) {
+      if (c.kind !== 'generator') continue;
+      const cost = game.content.generators.find((g) => g.id === c.generatorId)?.energyCost ?? 0;
+      this.views.get(c.id)?.art.setAlpha(energy < cost ? 0.45 : 1);
+    }
   }
 
   // ---------- Core events -> views ----------
   private subscribe(): void {
-    const { bus, animator, selection, game } = this.ctx;
+    const { bus, selection, game } = this.ctx;
     const dirty = () => {
       this.neededDirty = true;
     };
@@ -150,14 +208,15 @@ export class GameScene extends Phaser.Scene {
     bus.on('ItemMoved', ({ cell, to }) => {
       if (cell.kind === 'empty') return;
       const view = this.views.get(cell.id);
-      if (view) void animator.move(view, cellCenter(to, game.cols));
+      if (view) void this.animator.move(view, cellCenter(to, game.cols));
       this.drawHighlight();
     });
     bus.on('ItemsSwapped', ({ a, b, cellA, cellB }) => {
       if (cellA.kind === 'empty' || cellB.kind === 'empty') return;
       const va = this.views.get(cellA.id);
       const vb = this.views.get(cellB.id);
-      if (va && vb) void animator.swap(va, cellCenter(a, game.cols), vb, cellCenter(b, game.cols));
+      if (va && vb)
+        void this.animator.swap(va, cellCenter(a, game.cols), vb, cellCenter(b, game.cols));
       this.drawHighlight();
     });
     bus.on('ItemsMerged', ({ removed, result }) => {
@@ -165,7 +224,7 @@ export class GameScene extends Phaser.Scene {
       const target = this.takeView(removed[1].id);
       const view = this.addView(result)?.setVisible(false);
       if (source && target && view) {
-        void animator.merge(source, target, view).then(() => {
+        void this.animator.merge(source, target, view).then(() => {
           source.destroy();
           target.destroy();
           if (view.active) view.setVisible(true);
@@ -175,12 +234,12 @@ export class GameScene extends Phaser.Scene {
     });
     bus.on('ItemSpawned', ({ item, from }) => {
       const view = this.addView(item);
-      if (view) void animator.spawn(view, from === null ? null : cellCenter(from, game.cols));
+      if (view) void this.animator.spawn(view, from === null ? null : cellCenter(from, game.cols));
     });
     bus.on('ItemRemoved', ({ item, reason }) => {
       const view = this.takeView(item.id);
       if (view) {
-        const done = reason === 'sold' ? animator.sell(view) : animator.deliver(view);
+        const done = reason === 'sold' ? this.animator.sell(view) : this.animator.deliver(view);
         void done.then(() => view.destroy());
       }
       if (selection.id === item.id) selection.set(null);
@@ -195,6 +254,7 @@ export class GameScene extends Phaser.Scene {
     const view = this.itemRenderer.create(cell);
     const { x, y } = cellCenter(index, this.ctx.game.cols);
     view.setPosition(x, y).setDepth(DEPTH.entity);
+    if (cell.kind === 'generator') this.animator.idle(view);
     this.views.set(cell.id, view);
     return view;
   }
