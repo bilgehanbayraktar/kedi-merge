@@ -5,6 +5,64 @@ import { Panel } from './Panel';
 import type { UiState } from './UiState';
 import { makeText } from './text';
 
+export interface ModalBox {
+  /** Container that owns every popup object; add content here (screen coordinates). */
+  root: Phaser.GameObjects.Container;
+  cx: number;
+  top: number;
+  width: number;
+  height: number;
+  close: () => void;
+}
+
+/** Dimmed blocker + centred panel with a title. The board ignores input while it is open. */
+export function openModal(
+  scene: Phaser.Scene,
+  ui: UiState,
+  opts: { title: string; width?: number; height: number },
+): ModalBox {
+  ui.openModal();
+  const width = opts.width ?? 560;
+  const { height } = opts;
+  const root = scene.add.container(0, 0).setDepth(1000);
+  const blocker = scene.add
+    .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.45)
+    .setOrigin(0)
+    .setInteractive();
+  const top = (GAME_HEIGHT - height) / 2;
+  const panel = new Panel(scene, (GAME_WIDTH - width) / 2, top, width, height, { radius: 28 });
+  const cx = GAME_WIDTH / 2;
+  const title = makeText(scene, cx, top + 52, opts.title, {
+    fontSize: '36px',
+    fontStyle: 'bold',
+  }).setOrigin(0.5);
+  root.add([blocker, panel, title]);
+  let open = true;
+  const close = () => {
+    if (!open) return;
+    open = false;
+    root.destroy();
+    ui.closeModal();
+  };
+  return { root, cx, top, width, height, close };
+}
+
+export function popupText(
+  scene: Phaser.Scene,
+  box: ModalBox,
+  y: number,
+  text: string,
+  size = 28,
+): Phaser.GameObjects.Text {
+  const t = makeText(scene, box.cx, box.top + y, text, {
+    fontSize: `${size}px`,
+    align: 'center',
+    wordWrap: { width: box.width - 60 },
+  }).setOrigin(0.5);
+  box.root.add(t);
+  return t;
+}
+
 export interface ConfirmOptions {
   title: string;
   message: string;
@@ -19,50 +77,18 @@ export function confirmPopup(
   opts: ConfirmOptions,
 ): Promise<boolean> {
   return new Promise((resolve) => {
-    ui.openModal();
-    const root = scene.add.container(0, 0).setDepth(1000);
-    const blocker = scene.add
-      .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.45)
-      .setOrigin(0)
-      .setInteractive();
-    const w = 540;
-    const h = 320;
-    const panel = new Panel(scene, (GAME_WIDTH - w) / 2, (GAME_HEIGHT - h) / 2, w, h, {
-      radius: 28,
-    });
-    const cx = GAME_WIDTH / 2;
-    const top = (GAME_HEIGHT - h) / 2;
-    const title = makeText(scene, cx, top + 56, opts.title, {
-      fontSize: '36px',
-      fontStyle: 'bold',
-    }).setOrigin(0.5);
-    const msg = makeText(scene, cx, top + 135, opts.message, {
-      fontSize: '28px',
-      align: 'center',
-      wordWrap: { width: w - 60 },
-    }).setOrigin(0.5);
-
+    const box = openModal(scene, ui, { title: opts.title, height: 320 });
+    popupText(scene, box, 135, opts.message);
     const done = (result: boolean) => {
-      root.destroy();
-      ui.closeModal();
+      box.close();
       resolve(result);
     };
-    const no = new Button(
-      scene,
-      cx - 125,
-      top + h - 62,
-      215,
-      74,
-      opts.no ?? 'Vazgeç',
-      () => done(false),
-      {
-        fill: COLORS.disabled,
-        textColor: '#5a3a46',
-      },
-    );
-    const yes = new Button(scene, cx + 125, top + h - 62, 215, 74, opts.yes ?? 'Tamam', () =>
-      done(true),
-    );
-    root.add([blocker, panel, title, msg, no, yes]);
+    const y = box.top + box.height - 62;
+    const no = new Button(scene, box.cx - 125, y, 215, 74, opts.no ?? 'Vazgeç', () => done(false), {
+      fill: COLORS.disabled,
+      textColor: '#5a3a46',
+    });
+    const yes = new Button(scene, box.cx + 125, y, 215, 74, opts.yes ?? 'Tamam', () => done(true));
+    box.root.add([no, yes]);
   });
 }

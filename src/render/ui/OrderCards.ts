@@ -1,0 +1,115 @@
+import type Phaser from 'phaser';
+import type { AssetRegistry } from '../../assets/registry';
+import type { Game } from '../../core/game';
+import type { Order } from '../../core/types';
+import type { ItemRenderer } from '../ItemRenderer';
+import { COLORS, ENTITY_SIZE, GAME_WIDTH, LAYOUT } from '../theme';
+import { Button } from './Button';
+import { makeIcon } from './icon';
+import { Panel } from './Panel';
+import { makeText } from './text';
+
+const MARGIN = 12;
+const GAP = 10;
+const HEIGHT = 208;
+const ICON = 66;
+
+/** The open orders. Rebuilt only when what they show actually changes. */
+export class OrderCards {
+  private cards: Phaser.GameObjects.Container[] = [];
+  private signature = '';
+
+  constructor(
+    private scene: Phaser.Scene,
+    private game: Game,
+    private assets: AssetRegistry,
+    private items: ItemRenderer,
+    private onDeliver: (orderId: number) => void,
+  ) {}
+
+  refresh(): void {
+    const states = this.game.orders.map((order) => ({ order, have: this.owned(order) }));
+    const signature = states.map((s) => `${s.order.id}:${s.have.join('')}`).join('|');
+    if (signature === this.signature) return;
+    this.signature = signature;
+    for (const c of this.cards) c.destroy();
+    const width = (GAME_WIDTH - MARGIN * 2 - GAP * (states.length - 1)) / states.length;
+    this.cards = states.map((s, i) =>
+      this.build(s.order, s.have, MARGIN + i * (width + GAP), width),
+    );
+  }
+
+  /** Per requirement: is there a board item (not already counted) that satisfies it? */
+  private owned(order: Order): number[] {
+    const used = new Set<number>();
+    return order.requirements.map((req) => {
+      const idx = this.game.cells.findIndex(
+        (c, i) =>
+          !used.has(i) && c.kind === 'item' && c.chainId === req.chainId && c.level === req.level,
+      );
+      if (idx < 0) return 0;
+      used.add(idx);
+      return 1;
+    });
+  }
+
+  private build(order: Order, have: number[], x: number, w: number): Phaser.GameObjects.Container {
+    const { scene } = this;
+    const top = LAYOUT.ordersY;
+    const cx = x + w / 2;
+    const ready = have.every(Boolean);
+    const card = scene.add.container(0, 0);
+    card.add(
+      new Panel(scene, x, top, w, HEIGHT, { stroke: ready ? COLORS.ready : COLORS.panelStroke }),
+    );
+
+    const name =
+      this.game.content.orders.characters.find((c) => c.id === order.characterId)?.name ?? '?';
+    card.add(
+      makeText(scene, cx, top + 24, name, { fontSize: '24px', fontStyle: 'bold' }).setOrigin(0.5),
+    );
+
+    const step = Math.min(ICON + 6, (w - 12) / order.requirements.length);
+    order.requirements.forEach((req, i) => {
+      const ix = cx + (i - (order.requirements.length - 1) / 2) * step;
+      const art = this.items.itemArt(req.chainId, req.level);
+      art.setPosition(ix, top + 78).setScale(ICON / ENTITY_SIZE);
+      card.add(art);
+      if (have[i]) {
+        card.add(scene.add.circle(ix + 22, top + 104, 12, COLORS.ready));
+        card.add(
+          makeText(scene, ix + 22, top + 104, '✓', {
+            fontSize: '18px',
+            fontStyle: 'bold',
+            color: '#ffffff',
+          }).setOrigin(0.5),
+        );
+      }
+    });
+
+    const reward = (icon: string, value: number, at: number) => {
+      card.add(makeIcon(scene, this.assets, icon, at, top + 134, 30));
+      card.add(
+        makeText(scene, at + 20, top + 134, String(value), {
+          fontSize: '22px',
+          fontStyle: 'bold',
+        }).setOrigin(0, 0.5),
+      );
+    };
+    reward('coin', order.rewardCoins, cx - 62);
+    reward('xp', order.rewardXp, cx + 22);
+
+    const button = new Button(
+      scene,
+      cx,
+      top + HEIGHT - 32,
+      w - 30,
+      48,
+      'Teslim Et',
+      () => this.onDeliver(order.id),
+      { fontSize: 24, fill: COLORS.ready },
+    ).setEnabled(ready);
+    card.add(button);
+    return card;
+  }
+}

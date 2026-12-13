@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP), Milestone 5 tamam (üretim, enerji, HUD).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
+Durum: **Faz 1 (MVP), Milestone 6 tamam (siparişler, seviye, mağaza, final ekranı).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
 
 Teknik spesifikasyon ve yol haritası: `SPEC.md`. Gerçek final mesajı ve fotoğrafı repoya yazılmaz, yalnızca GitHub secret'ında durur.
 

@@ -21,7 +21,7 @@ export class Toast {
     const bg = this.scene.add.graphics();
     const w = text.width + 48;
     bg.fillStyle(0x3b2630, 0.9).fillRoundedRect(-w / 2, -30, w, 60, 30);
-    const box = this.scene.add.container(GAME_WIDTH / 2, Y, [bg, text]).setDepth(900);
+    const box = this.scene.add.container(GAME_WIDTH / 2, Y, [bg, text]).setDepth(1100);
     this.current = box;
     this.scene.tweens.add({
       targets: box,

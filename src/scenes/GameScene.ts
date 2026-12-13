@@ -8,7 +8,7 @@ import { getContext, type AppContext } from './context';
 
 /** Pointer travel (game px) after which a press becomes a drag instead of a tap. */
 const DRAG_THRESHOLD = 12;
-const DEPTH = { tiles: 0, selection: 1, entity: 2, dragged: 10 };
+const DEPTH = { tiles: 0, needed: 0.5, selection: 1, entity: 2, dragged: 10 };
 
 interface Press {
   pointerId: number;
@@ -24,6 +24,8 @@ export class GameScene extends Phaser.Scene {
   private itemRenderer!: ItemRenderer;
   private views = new Map<number, EntityView>();
   private highlight!: Phaser.GameObjects.Graphics;
+  private needed!: Phaser.GameObjects.Graphics;
+  private neededDirty = true;
   private press: Press | null = null;
 
   constructor() {
@@ -35,6 +37,7 @@ export class GameScene extends Phaser.Scene {
     this.itemRenderer = new ItemRenderer(this, this.ctx.game.content, this.ctx.assets);
     this.drawBoard();
     this.highlight = this.add.graphics().setDepth(DEPTH.selection);
+    this.needed = this.add.graphics().setDepth(DEPTH.needed);
     this.ctx.game.cells.forEach((cell) => this.addView(cell));
     this.subscribe();
 
@@ -54,6 +57,26 @@ export class GameScene extends Phaser.Scene {
     };
     document.addEventListener('visibilitychange', onVisible);
     this.events.once('shutdown', () => document.removeEventListener('visibilitychange', onVisible));
+  }
+
+  override update(): void {
+    // Redrawn once per frame: events fire while the core is still mid-operation.
+    if (!this.neededDirty) return;
+    this.neededDirty = false;
+    this.drawNeeded();
+  }
+
+  /** Soft green tile behind items that an open order asks for. */
+  private drawNeeded(): void {
+    this.needed.clear();
+    const size = LAYOUT.cell - 8;
+    for (const id of this.ctx.game.neededItemIds()) {
+      const index = this.indexOf(id);
+      if (index === null) continue;
+      const { x, y } = cellCenter(index, this.ctx.game.cols);
+      this.needed.fillStyle(COLORS.ready, 0.3);
+      this.needed.fillRoundedRect(x - size / 2, y - size / 2, size, size, 14);
+    }
   }
 
   private tick(): void {
@@ -111,6 +134,19 @@ export class GameScene extends Phaser.Scene {
   // ---------- Core events -> views ----------
   private subscribe(): void {
     const { bus, animator, selection, game } = this.ctx;
+    const dirty = () => {
+      this.neededDirty = true;
+    };
+    for (const name of [
+      'ItemMoved',
+      'ItemsSwapped',
+      'ItemsMerged',
+      'ItemSpawned',
+      'ItemRemoved',
+      'OrderCreated',
+      'OrderCompleted',
+    ] as const)
+      bus.on(name, dirty);
     bus.on('ItemMoved', ({ cell, to }) => {
       if (cell.kind === 'empty') return;
       const view = this.views.get(cell.id);

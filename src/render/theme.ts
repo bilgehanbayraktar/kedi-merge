@@ -6,6 +6,7 @@ export const LAYOUT = {
   boardX: 24,
   boardY: 330,
   hudY: 16,
+  ordersY: 102,
   infoY: 1204,
 } as const;
 
@@ -24,6 +25,7 @@ export const COLORS = {
   accent: 0xe86a92,
   accentDark: 0xc24d73,
   select: 0xffc233,
+  ready: 0x5bb97a,
   disabled: 0xcfc3c8,
 } as const;
 
