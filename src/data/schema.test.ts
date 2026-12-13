@@ -23,7 +23,7 @@ describe('bundled content', () => {
     const { content } = loadGameData();
     expect(content.chains.map((c) => c.id)).toEqual(['kedi', 'latte', 'bira', 'iqos']);
     expect(content.generators).toHaveLength(4);
-    expect(content.chains.map((c) => c.levels.length)).toEqual([7, 7, 6, 6]);
+    expect(content.chains.map((c) => c.levels.length)).toEqual([7, 7, 7, 7]);
   });
 
   it('every generator targets an existing chain', () => {
