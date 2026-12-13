@@ -47,6 +47,7 @@ npm test                 # vitest
 npm run sprites:manifest # public/sprites/manifest.json üret
 npm run icons            # placeholder PWA ikonları
 tools/.venv/bin/python tools/slice_sheet.py tools/sheets/{zincir}.jpeg --chain {zincir}   # sheet → item sprite (venv: tools/requirements.txt)
+tools/.venv/bin/python tools/slice_sheet.py tools/sheets/{ad}.jpeg --names a,b --out-dir public/sprites/{klasör}   # seviyesiz (üretici: size 96, ui: size 64)
 ```
 
 Her milestone sonunda `lint`, `test`, `build` geçmeli ve git commit atılmalı.
@@ -56,7 +57,7 @@ Her milestone sonunda `lint`, `test`, `build` geçmeli ve git commit atılmalı.
 - `main.ts` `AppContext`'i (`src/scenes/context.ts`: game, bus, config, animator, ui, selection, assets) kurar; sahneler `getContext(this)` ile okur.
 - `GameScene` tahtayı çizer, sürükle/dokun girdisini core çağrısına çevirir, görselleri yalnızca domain event'leriyle günceller. `UIScene` HUD ve popup'lar (şimdilik bilgi çubuğu + "Sat").
 - `GameScene`'de `setGlobalTopOnly(false)` gerekli: yoksa HUD butonunun üstünde bırakılan sürükleme tahtaya ulaşmaz.
-- Item sprite'ları hazır; üretici ve UI ikonu sprite'ı yok, placeholder çizilir.
+- Item (96px), üretici (96px) ve UI ikonu (64px: coin, energy, xp) sprite'ları hazır; UI ikonlarını HUD (Milestone 5) kullanacak.
 
 ## Yol haritası
 

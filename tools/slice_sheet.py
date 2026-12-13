@@ -1,7 +1,11 @@
 #!/usr/bin/env python3
-"""Magenta zeminli sprite sheet'ten, nesne tespitiyle seviye sprite'ları üretir.
+"""Magenta zeminli sprite sheet'ten, nesne tespitiyle sprite üretir.
 
-Kullanım: python tools/slice_sheet.py tools/sheets/bira.jpeg --chain bira --count 7
+Seviyeli (item zinciri, boyut seviyeyle büyür):
+  python tools/slice_sheet.py tools/sheets/bira.jpeg --chain bira --count 7
+Seviyesiz (üretici, ikon; hepsine aynı ölçek):
+  python tools/slice_sheet.py tools/sheets/ikon.jpeg --names coin,energy,xp \\
+      --out-dir public/sprites/ui --size 64
 Kurulum:  python3 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements.txt
 """
 import argparse
@@ -18,6 +22,7 @@ OUT_DIR = ROOT / "tools" / "out"
 
 MIN_SCALE, MAX_SCALE = 0.55, 0.95  # en uzun kenar / hücre (ilk ve son seviye)
 EDGE_BAND = 4  # despill uygulanan kenar şeridi (kaynak pikseli)
+UNIFORM_SCALE = 0.90  # seviyesiz modda en büyük nesne / hücre
 ALPHA_CUTOFF = 0.45
 WISP_MIN_DIST = 40  # zeminden en az bu kadar farklı pikseller buhar adayı
 WISP_AREA = (100, 2000)  # daha küçüğü gürültü, daha büyüğü parıltı halesi
@@ -149,11 +154,11 @@ def apply_palette(sprites, colors):
         offset += count
 
 
-def place(sprite, size):
+def place(sprite, size, fill):
     """Yatayda ortalar, alttan hizalar (tüm seviyelerde aynı taban çizgisi)."""
     cell = np.zeros((size, size, 4), dtype=np.uint8)
     h, w = sprite.shape[:2]
-    margin = max(1, round(size * (1 - MAX_SCALE) / 2))
+    margin = max(1, round(size * (1 - fill) / 2))
     x, y = (size - w) // 2, size - margin - h
     cell[y : y + h, x : x + w] = sprite
     return Image.fromarray(cell)
@@ -177,18 +182,28 @@ def write_preview(cells, size, path):
 def parse_args():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("sheet", type=Path)
-    ap.add_argument("--chain", required=True)
-    ap.add_argument("--count", type=int, default=7)
+    mode = ap.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--chain", help="seviyeli mod: zincir id")
+    mode.add_argument("--names", help="seviyesiz mod: soldan sağa dosya adları, virgüllü")
+    ap.add_argument("--count", type=int, default=7, help="seviyeli modda nesne sayısı")
+    ap.add_argument("--out-dir", type=Path, help="seviyesiz modda çıktı klasörü")
     ap.add_argument("--size", type=int, default=96, help="hücre boyutu (px)")
     ap.add_argument("--colors", type=int, default=32)
     ap.add_argument("--tolerance", type=float, default=110, help="chroma key toleransı")
     ap.add_argument("--dilate", type=float, default=0.08, help="genişletme / görsel yüksekliği")
     ap.add_argument("--cuts", help="elle kesim x'leri (kaynak pikseli): x1,x2,...")
-    return ap.parse_args()
+    args = ap.parse_args()
+    if bool(args.names) != bool(args.out_dir):
+        ap.error("--names ve --out-dir birlikte verilmeli")
+    return args
 
 
 def main():
     args = parse_args()
+    names = args.names.split(",") if args.names else None
+    count = len(names) if names else args.count
+    # Önizleme ve debug dosyalarının öneki.
+    label = args.chain or args.sheet.stem
     sheet = Image.open(args.sheet).convert("RGB")
     rgb = np.asarray(sheet)
     mask = drop_specks(chroma_key(rgb, args.tolerance), min_area=20)
@@ -201,11 +216,11 @@ def main():
     else:
         objects = detect_objects(mask, args.dilate)
 
-    debug_path = OUT_DIR / f"{args.chain}_debug.png"
-    if len(objects) != args.count:
+    debug_path = OUT_DIR / f"{label}_debug.png"
+    if len(objects) != count:
         write_debug(sheet, objects, debug_path)
         sys.exit(
-            f"HATA: {args.count} nesne bekleniyordu, {len(objects)} bulundu. "
+            f"HATA: {count} nesne bekleniyordu, {len(objects)} bulundu. "
             f"Kutular: {debug_path}\n--dilate değerini değiştirin ya da --cuts x1,x2,... verin."
         )
     debug_path.unlink(missing_ok=True)
@@ -213,24 +228,34 @@ def main():
     for i, obj in enumerate(objects, 1):
         x0, y0, x1, y1 = bbox(obj)
         if x0 == 0 or y0 == 0 or x1 == sheet.width or y1 == sheet.height:
-            print(f"uyarı: {args.chain} {i}. nesne sheet kenarına değiyor, kırpık olabilir")
+            print(f"uyarı: {label} {i}. nesne sheet kenarına değiyor, kırpık olabilir")
+
+    if names:
+        longest = []
+        for obj in objects:
+            x0, y0, x1, y1 = bbox(obj)
+            longest.append(max(x1 - x0, y1 - y0))
+        factor = args.size * UNIFORM_SCALE / max(longest)
+        targets = [round(side * factor) for side in longest]
+        fill, out_dir, stems = UNIFORM_SCALE, args.out_dir.resolve(), names
+    else:
+        step = (MAX_SCALE - MIN_SCALE) / max(1, count - 1)
+        targets = [round(args.size * (MIN_SCALE + step * i)) for i in range(count)]
+        fill, out_dir = MAX_SCALE, ITEMS_DIR
+        stems = [f"{args.chain}_{level}" for level in range(1, count + 1)]
 
     rgb = despill(rgb, mask)
     rgb[wisps] = WISP_COLOR
-    step = (MAX_SCALE - MIN_SCALE) / max(1, args.count - 1)
-    sprites = [
-        shrink(rgb, obj, round(args.size * (MIN_SCALE + step * i)))
-        for i, obj in enumerate(objects)
-    ]
+    sprites = [shrink(rgb, obj, target) for obj, target in zip(objects, targets)]
     apply_palette(sprites, args.colors)
 
-    ITEMS_DIR.mkdir(parents=True, exist_ok=True)
-    cells = [place(s, args.size) for s in sprites]
-    for level, cell in enumerate(cells, 1):
-        cell.save(ITEMS_DIR / f"{args.chain}_{level}.png")
-    preview_path = OUT_DIR / f"{args.chain}_preview.png"
+    out_dir.mkdir(parents=True, exist_ok=True)
+    cells = [place(sprite, args.size, fill) for sprite in sprites]
+    for stem, cell in zip(stems, cells):
+        cell.save(out_dir / f"{stem}.png")
+    preview_path = OUT_DIR / f"{label}_preview.png"
     write_preview(cells, args.size, preview_path)
-    print(f"{args.chain}: {len(cells)} sprite, önizleme {preview_path.relative_to(ROOT)}")
+    print(f"{label}: {len(cells)} sprite, önizleme {preview_path.relative_to(ROOT)}")
 
 
 if __name__ == "__main__":

@@ -29,7 +29,12 @@
     "latte_6",
     "latte_7"
   ],
-  "generators": [],
+  "generators": [
+    "buzdolabi",
+    "kahve_makinesi",
+    "kedi_yatagi",
+    "priz"
+  ],
   "ui": [],
   "characters": []
 }
