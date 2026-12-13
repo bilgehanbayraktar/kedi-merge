@@ -56,16 +56,12 @@ export const configSchema = z.object({
   xpThresholds: z.array(posInt),
   sellValues: numTable,
   start: z.object({
+    // Negative col/row count from the far edge (-1 = last), so one layout serves several sizes.
     generators: z.array(
-      z.object({ generatorId: id, col: z.number().int().min(0), row: z.number().int().min(0) }),
+      z.object({ generatorId: id, col: z.number().int(), row: z.number().int() }),
     ),
     items: z.array(
-      z.object({
-        chainId: id,
-        level: posInt,
-        col: z.number().int().min(0),
-        row: z.number().int().min(0),
-      }),
+      z.object({ chainId: id, level: posInt, col: z.number().int(), row: z.number().int() }),
     ),
   }),
   features: z.record(z.string(), z.boolean()),
@@ -193,11 +189,18 @@ export function validateContent(raw: RawContent): GameData {
 
   const generatorIds = new Set(generators.map((g) => g.id));
   const taken = new Set<number>();
-  const place = (what: string, col: number, row: number) => {
-    if (col >= config.board.cols || row >= config.board.rows)
+  const resolve = (value: number, size: number) => (value < 0 ? size + value : value);
+  const place = (what: string, pos: { col: number; row: number }) => {
+    const { cols, rows } = config.board;
+    const col = resolve(pos.col, cols);
+    const row = resolve(pos.row, rows);
+    if (col < 0 || col >= cols || row < 0 || row >= rows)
       return void problems.push(
-        `config.json: start.${what}: (${col},${row}) is outside the ${config.board.cols}x${config.board.rows} board`,
+        `config.json: start.${what}: (${pos.col},${pos.row}) is outside the ${cols}x${rows} board`,
       );
+    // The core only sees absolute positions.
+    pos.col = col;
+    pos.row = row;
     const k = row * config.board.cols + col;
     if (taken.has(k))
       problems.push(`config.json: start.${what}: cell (${col},${row}) is used twice`);
@@ -208,7 +211,7 @@ export function validateContent(raw: RawContent): GameData {
       problems.push(
         `config.json: start.generators[${i}].generatorId: unknown generator "${g.generatorId}"`,
       );
-    place(`generators[${i}]`, g.col, g.row);
+    place(`generators[${i}]`, g);
   });
   config.start.items.forEach((it, i) => {
     const chain = chainById.get(it.chainId);
@@ -218,7 +221,7 @@ export function validateContent(raw: RawContent): GameData {
       problems.push(
         `config.json: start.items[${i}].level: ${it.level} exceeds max level ${chain.levels.length}`,
       );
-    place(`items[${i}]`, it.col, it.row);
+    place(`items[${i}]`, it);
   });
 
   if (problems.length) throw new ContentError(problems);

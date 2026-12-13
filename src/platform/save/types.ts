@@ -1,6 +1,6 @@
 import type { GameState } from '../../core/types';
 
-export const SAVE_VERSION = 1;
+export const SAVE_VERSION = 2;
 
 export interface Settings {
   sound: boolean;
@@ -13,6 +13,8 @@ export const DEFAULT_SETTINGS: Settings = { sound: true, music: true, finalSeen:
 
 export interface SaveData {
   saveVersion: number;
+  /** Size `state.cells` was laid out for (since version 2). */
+  board: { cols: number; rows: number };
   state: GameState;
   settings: Settings;
 }

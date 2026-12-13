@@ -66,7 +66,7 @@ export class SaveSession {
   }
 
   exportText(): string {
-    return encodeSave(this.getState(), this.current);
+    return encodeSave(this.getState(), this.current, this.content.config.board);
   }
 
   /** Replaces the stored save. Returns false for unusable text. The caller reloads on success. */

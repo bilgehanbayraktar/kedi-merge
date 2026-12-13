@@ -30,7 +30,7 @@ Katmanlar tek yönlüdür: `core` hiçbir şeye bağımlı değil; diğerleri co
 - **Event'ler:** Core durum değişikliklerini tipli domain event olarak yayınlar. Tüm isim ve payload tipleri yalnızca `src/core/events.ts` içinde. Yeni özellik = yeni abone; core değişmez.
 - **Core animasyonu beklemez.** Durum anında güncellenir, animasyon sadece görseldir.
 - **Asset registry:** anahtarlar `item:kedi:3`, `generator:kahve_makinesi`, `ui:coin`, `char:sevgilim`. Sprite yoksa placeholder; ikisi aynı boyut/hizayı kullanır.
-- **Sprite dosyaları:** `public/sprites/items/{zincirId}_{seviye}.png`, `generators/{id}.png`, `ui/{isim}.png`, `characters/{id}.png`. 96x96, şeffaf, pixel art. `npm run sprites:manifest` manifesti üretir. Eksik dosya hata vermez.
+- **Sprite dosyaları:** `public/sprites/items/{zincirId}_{seviye}.png`, `generators/{id}.png`, `ui/{isim}.png`, `characters/{id}.png`. 128x128 (karakter 256x256), şeffaf, pixel art. `npm run sprites:manifest` manifesti üretir. Eksik dosya hata vermez.
 - **JSON şemaları:** açılışta doğrulanır (zod); dev modda net hata mesajı.
 - **Kayıt:** localStorage, `saveVersion`. Yeni kayıt alanı = `src/platform/save/migrations.ts`'e migrasyon. 500 ms debounce + `visibilitychange`'de anında kayıt. Bozuk kayıtta `save_backup`, o da bozuksa sıfırdan.
 - **Feature flag'ler:** `config.json` → `features` (`shop`, `finalScreen`, `city`, `dailyReward`...).
@@ -47,7 +47,7 @@ npm test                 # vitest
 npm run sprites:manifest # public/sprites/manifest.json üret
 npm run icons            # placeholder PWA ikonları
 tools/.venv/bin/python tools/slice_sheet.py tools/sheets/{zincir}.jpeg --chain {zincir}   # sheet → item sprite (venv: tools/requirements.txt)
-tools/.venv/bin/python tools/slice_sheet.py tools/sheets/{ad}.jpeg --names a,b --out-dir public/sprites/{klasör}   # seviyesiz (üretici: size 96, ui: size 64)
+tools/.venv/bin/python tools/slice_sheet.py tools/sheets/{ad}.jpeg --names a,b --out-dir public/sprites/{klasör}   # seviyesiz (üretici: --fill 1.0; ui: --size 64)
 ```
 
 Her milestone sonunda `lint`, `test`, `build` geçmeli ve git commit atılmalı.
@@ -64,12 +64,18 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 - `main.ts` `AppContext`'i (`src/scenes/context.ts`: game, bus, config, animator, ui, selection, assets) kurar; sahneler `getContext(this)` ile okur.
 - `GameScene` tahtayı çizer, sürükle/dokun girdisini core çağrısına çevirir, görselleri yalnızca domain event'leriyle günceller. `UIScene` HUD ve popup'lar (şimdilik bilgi çubuğu + "Sat").
 - `GameScene`'de `setGlobalTopOnly(false)` gerekli: yoksa HUD butonunun üstünde bırakılan sürükleme tahtaya ulaşmaz.
-- Item (96px), üretici (96px) ve UI ikonu (64px: coin, energy, xp) sprite'ları hazır; UI ikonlarını HUD (Milestone 5) kullanacak.
+- Item (128px), üretici (128px, `--fill 1.0`) ve UI ikonu (64px: coin, energy, xp) sprite'ları hazır; karakter sprite'ı henüz yok.
 
 ## Kayıt (Milestone 7)
 
 - `src/platform/save/`: `codec` (zod + içerikle uyum kontrolü), `migrations`, `store` (`kedi-merge:save`, `save_backup`; okunamayan kayıt `save_unreadable` altında saklanır), `session` (500 ms debounce, dışa/içe aktarma, sıfırlama). Yeni domain event eklenince `session.ts`'teki `EVENTS` listesine de eklenir (derleme zorlar).
 - `GameState` veya `Settings` değişirse: `SAVE_VERSION`'ı artır, `migrations.ts`'e adım ve test ekle.
+
+## Tahta boyutu
+
+- `config.json` → `board` (varsayılan 6×7; 5×6 de denenebilir). Hücre boyutu `computeBoard` ile hesaplanır (6×7: 116, 5×6: 139 oyun px). Çizim 96px tasarım boyutunda yapılıp hücreye ölçeklenir.
+- `start` içinde negatif `row`/`col` sondan sayar (-1 = son satır); `validateContent` mutlak konuma çevirir.
+- Kayıt sürüm 2 tahta boyutunu da tutar; boyut değişirse `fitBoard` taşır, sığmayan en düşük seviyeli item'lar satılır.
 
 ## Animasyon (Milestone 9)
 

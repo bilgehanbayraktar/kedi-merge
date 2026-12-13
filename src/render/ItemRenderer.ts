@@ -15,15 +15,21 @@ export class ItemRenderer {
     private scene: Phaser.Scene,
     private content: GameContent,
     private assets: AssetRegistry,
+    /** Board cell side; art is scaled from its design size to fill it. */
+    private cellSize: number = ENTITY_SIZE,
   ) {}
+
+  private get unit(): number {
+    return this.cellSize / ENTITY_SIZE;
+  }
 
   create(cell: ItemCell | GeneratorCell): EntityView {
     return cell.kind === 'item' ? this.createItem(cell) : this.createGenerator(cell);
   }
 
   private createItem(cell: ItemCell): EntityView {
-    const view = new EntityView(this.scene, cell.id, 'item');
-    view.art.add(this.itemArt(cell.chainId, cell.level));
+    const view = new EntityView(this.scene, cell.id, 'item', this.cellSize);
+    view.art.add(this.itemArt(cell.chainId, cell.level).setScale(this.unit));
     return view;
   }
 
@@ -66,20 +72,24 @@ export class ItemRenderer {
   }
 
   private createGenerator(cell: GeneratorCell): EntityView {
-    const view = new EntityView(this.scene, cell.id, 'generator');
-    this.drawGenerator(view, cell);
+    const view = new EntityView(this.scene, cell.id, 'generator', this.cellSize);
+    const picture = this.scene.add.container(0, 0).setScale(this.unit);
+    this.drawGenerator(picture, cell);
+    view.art.add(picture);
     // Energy badge: marks generators as "tap me, costs energy".
-    view.add([
-      this.scene.add.circle(32, -32, 16, 0xffffff).setStrokeStyle(2, COLORS.panelStroke),
-      makeIcon(this.scene, this.assets, 'energy', 32, -32, 28),
+    const badge = this.scene.add.container(32 * this.unit, -32 * this.unit);
+    badge.add([
+      this.scene.add.circle(0, 0, 16, 0xffffff).setStrokeStyle(2, COLORS.panelStroke),
+      makeIcon(this.scene, this.assets, 'energy', 0, 0, 28),
     ]);
+    view.add(badge);
     return view;
   }
 
-  private drawGenerator(view: EntityView, cell: GeneratorCell): void {
+  private drawGenerator(into: Phaser.GameObjects.Container, cell: GeneratorCell): void {
     const key = assetKeys.generator(cell.generatorId);
     if (this.assets.has(key)) {
-      view.art.add(this.scene.add.image(0, 0, key).setDisplaySize(ENTITY_SIZE, ENTITY_SIZE));
+      into.add(this.scene.add.image(0, 0, key).setDisplaySize(ENTITY_SIZE, ENTITY_SIZE));
       return;
     }
     const def = this.content.generators.find((g) => g.id === cell.generatorId);
@@ -96,6 +106,6 @@ export class ItemRenderer {
       stroke: '#000000',
       strokeThickness: 4,
     }).setOrigin(0.5);
-    view.art.add([g, letter]);
+    into.add([g, letter]);
   }
 }

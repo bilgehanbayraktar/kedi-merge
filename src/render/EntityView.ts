@@ -1,5 +1,4 @@
 import Phaser from 'phaser';
-import { ENTITY_SIZE } from './theme';
 
 /** Visual for one item or generator. Keyed by the core entity id. */
 export class EntityView extends Phaser.GameObjects.Container {
@@ -10,11 +9,12 @@ export class EntityView extends Phaser.GameObjects.Container {
     scene: Phaser.Scene,
     readonly entityId: number,
     readonly kind: 'item' | 'generator',
+    size: number,
   ) {
     super(scene, 0, 0);
     this.art = scene.add.container(0, 0);
     this.add(this.art);
-    this.setSize(ENTITY_SIZE, ENTITY_SIZE);
+    this.setSize(size, size);
     scene.add.existing(this);
   }
 }

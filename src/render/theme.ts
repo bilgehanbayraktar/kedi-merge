@@ -2,19 +2,18 @@ export const GAME_WIDTH = 720;
 export const GAME_HEIGHT = 1280;
 
 export const LAYOUT = {
-  cell: 96,
-  boardX: 24,
-  boardY: 330,
+  gameWidth: GAME_WIDTH,
   hudY: 16,
   ordersY: 102,
+  /** The board gets everything between the order cards and the info bar. */
+  boardTop: 320,
+  boardBottom: 1194,
+  boardMargin: 12,
   infoY: 1204,
 } as const;
 
-/** Item/generator box. Sprites are stretched to it whatever their pixel size; placeholders fill it too. */
+/** Design size item and generator art is drawn at; scaled to the board's cell size. */
 export const ENTITY_SIZE = 96;
-
-/** While dragging, the item floats this far above the finger so it stays visible. */
-export const DRAG_LIFT = 56;
 
 export const COLORS = {
   bg: 0xfde7ef,

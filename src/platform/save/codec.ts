@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { GameContent, GameState } from '../../core/types';
+import { fitBoard, type BoardSize } from './fitBoard';
 import { migrate } from './migrations';
 import { DEFAULT_SETTINGS, SAVE_VERSION, type SaveData, type Settings } from './types';
 
@@ -9,6 +10,9 @@ const cell = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('item'), id: int, chainId: z.string(), level: int.min(1) }),
   z.object({ kind: z.literal('generator'), id: int, generatorId: z.string() }),
 ]);
+
+const size = z.number().int().positive();
+const boardSchema = z.object({ cols: size, rows: size });
 
 const stateSchema = z.object({
   cells: z.array(cell),
@@ -39,8 +43,6 @@ const settingsSchema = z.object({
 
 /** The save must still make sense with the current content. */
 function checkAgainstContent(state: GameState, content: GameContent): void {
-  const { cols, rows } = content.config.board;
-  if (state.cells.length !== cols * rows) throw new Error('board size does not match');
   const levels = new Map(content.chains.map((c) => [c.id, c.levels.length]));
   const checkItem = (chainId: string, level: number) => {
     if (level > (levels.get(chainId) ?? 0)) throw new Error(`unknown item ${chainId}:${level}`);
@@ -53,14 +55,21 @@ function checkAgainstContent(state: GameState, content: GameContent): void {
   for (const o of state.orders) for (const r of o.requirements) checkItem(r.chainId, r.level);
 }
 
-export function encodeSave(state: GameState, settings: Settings): string {
-  return JSON.stringify({ saveVersion: SAVE_VERSION, state, settings } satisfies SaveData);
+export function encodeSave(state: GameState, settings: Settings, board: BoardSize): string {
+  return JSON.stringify({ saveVersion: SAVE_VERSION, board, state, settings } satisfies SaveData);
 }
 
 /** Parse, migrate and validate a save. Throws when it cannot be used. */
 export function decodeSave(text: string, content: GameContent): SaveData {
   const raw = migrate(JSON.parse(text) as unknown);
-  const state: GameState = stateSchema.parse(raw.state);
-  checkAgainstContent(state, content);
-  return { saveVersion: SAVE_VERSION, state, settings: settingsSchema.parse(raw.settings ?? {}) };
+  const board = boardSchema.parse(raw.board);
+  const saved: GameState = stateSchema.parse(raw.state);
+  if (saved.cells.length !== board.cols * board.rows) throw new Error('board size does not match');
+  checkAgainstContent(saved, content);
+  return {
+    saveVersion: SAVE_VERSION,
+    board: content.config.board,
+    state: fitBoard(saved, board, content),
+    settings: settingsSchema.parse(raw.settings ?? {}),
+  };
 }

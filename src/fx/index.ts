@@ -10,10 +10,14 @@ export interface AnimatorConfig {
 }
 
 /** Chosen from config.json -> animator. */
-export function createAnimator(scene: Phaser.Scene, config: AnimatorConfig): Animator {
+export function createAnimator(
+  scene: Phaser.Scene,
+  config: AnimatorConfig,
+  unit: number,
+): Animator {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   return config.type === 'basic'
-    ? new BasicAnimator(scene, config.durations, reduced)
+    ? new BasicAnimator(scene, config.durations, reduced, unit)
     : new NoopAnimator();
 }
 

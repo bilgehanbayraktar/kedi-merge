@@ -8,7 +8,10 @@ export type Migrations = Record<number, (save: Raw) => Raw>;
  * Add an entry here (and bump SAVE_VERSION) whenever the save gains or changes a field, e.g.
  * `1: (s) => ({ ...s, city: {} })`.
  */
-export const MIGRATIONS: Migrations = {};
+export const MIGRATIONS: Migrations = {
+  // Version 1 did not record the board size; it was always 7x9.
+  1: (s) => ({ ...s, board: { cols: 7, rows: 9 } }),
+};
 
 export function migrate(
   raw: unknown,

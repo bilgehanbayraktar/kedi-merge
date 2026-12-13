@@ -20,9 +20,9 @@ ROOT = Path(__file__).resolve().parent.parent
 ITEMS_DIR = ROOT / "public" / "sprites" / "items"
 OUT_DIR = ROOT / "tools" / "out"
 
-MIN_SCALE, MAX_SCALE = 0.55, 0.95  # en uzun kenar / hücre (ilk ve son seviye)
+MIN_SCALE, MAX_SCALE = 0.72, 1.00  # en uzun kenar / hücre (ilk ve son seviye)
 EDGE_BAND = 4  # despill uygulanan kenar şeridi (kaynak pikseli)
-UNIFORM_SCALE = 0.90  # seviyesiz modda en büyük nesne / hücre
+UNIFORM_SCALE = 0.90  # seviyesiz modda en büyük nesne / hücre (--fill ile değişir)
 ALPHA_CUTOFF = 0.45
 WISP_MIN_DIST = 40  # zeminden en az bu kadar farklı pikseller buhar adayı
 WISP_AREA = (100, 2000)  # daha küçüğü gürültü, daha büyüğü parıltı halesi
@@ -159,7 +159,7 @@ def place(sprite, size, fill):
     cell = np.zeros((size, size, 4), dtype=np.uint8)
     h, w = sprite.shape[:2]
     margin = max(1, round(size * (1 - fill) / 2))
-    x, y = (size - w) // 2, size - margin - h
+    x, y = (size - w) // 2, max(0, size - margin - h)
     cell[y : y + h, x : x + w] = sprite
     return Image.fromarray(cell)
 
@@ -187,7 +187,8 @@ def parse_args():
     mode.add_argument("--names", help="seviyesiz mod: soldan sağa dosya adları, virgüllü")
     ap.add_argument("--count", type=int, default=7, help="seviyeli modda nesne sayısı")
     ap.add_argument("--out-dir", type=Path, help="seviyesiz modda çıktı klasörü")
-    ap.add_argument("--size", type=int, default=96, help="hücre boyutu (px)")
+    ap.add_argument("--size", type=int, default=128, help="hücre boyutu (px)")
+    ap.add_argument("--fill", type=float, default=UNIFORM_SCALE, help="seviyesiz modda doluluk")
     ap.add_argument("--colors", type=int, default=32)
     ap.add_argument("--tolerance", type=float, default=110, help="chroma key toleransı")
     ap.add_argument("--dilate", type=float, default=0.08, help="genişletme / görsel yüksekliği")
@@ -235,9 +236,9 @@ def main():
         for obj in objects:
             x0, y0, x1, y1 = bbox(obj)
             longest.append(max(x1 - x0, y1 - y0))
-        factor = args.size * UNIFORM_SCALE / max(longest)
+        factor = args.size * args.fill / max(longest)
         targets = [round(side * factor) for side in longest]
-        fill, out_dir, stems = UNIFORM_SCALE, args.out_dir.resolve(), names
+        fill, out_dir, stems = args.fill, args.out_dir.resolve(), names
     else:
         step = (MAX_SCALE - MIN_SCALE) / max(1, count - 1)
         targets = [round(args.size * (MIN_SCALE + step * i)) for i in range(count)]

@@ -42,6 +42,8 @@ export class BasicAnimator implements Animator {
     private scene: Phaser.Scene,
     durations: Durations,
     private reducedMotion: boolean,
+    /** Cell size relative to the 96 px design size. */
+    private unit: number = 1,
   ) {
     const factor = reducedMotion ? REDUCED_FACTOR : 1;
     this.d = Object.fromEntries(
@@ -144,7 +146,14 @@ export class BasicAnimator implements Animator {
 
   pickUp(view: View): void {
     this.cancel(view);
-    const shadow = this.scene.add.ellipse(0, 46, 58, 14, 0x3b2630, 0.2);
+    const shadow = this.scene.add.ellipse(
+      0,
+      46 * this.unit,
+      58 * this.unit,
+      14 * this.unit,
+      0x3b2630,
+      0.2,
+    );
     this.decorate(view, 'shadow', shadow);
     void this.run(view, { scale: DRAG_SCALE, duration: this.d.press, ease: 'Quad.easeOut' });
   }
@@ -173,7 +182,7 @@ export class BasicAnimator implements Animator {
     this.stopLoop(view);
     this.undecorate(view, 'glow');
     if (!on) return;
-    const glow = this.scene.add.circle(0, 0, 44, 0xffd34d, 0.5);
+    const glow = this.scene.add.circle(0, 0, 44 * this.unit, 0xffd34d, 0.5);
     this.decorate(view, 'glow', glow);
     this.loop(view, 1.14, this.d.breathe / 3);
   }

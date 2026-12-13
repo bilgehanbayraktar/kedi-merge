@@ -58,7 +58,7 @@ olsun. Yeni bir özellik (ör. ses) eklemek = yeni bir abone yazmak.
   - `public/sprites/generators/{uretciId}.png`
   - `public/sprites/ui/{isim}.png`
   - `public/sprites/characters/{karakterId}.png`
-- Sprite özellikleri: 96x96 (item/üretici), şeffaf arka plan, pixel art.
+- Sprite özellikleri: 128x128 (item/üretici), 256x256 (karakter), şeffaf arka plan, pixel art.
   Phaser `pixelArt: true` ve `roundPixels: true` olsun, ölçeklemede bulanıklaşmasın.
 - Bir manifest (`public/sprites/manifest.json`) hangi sprite'ların var olduğunu listelesin.
   Bu manifesti otomatik üreten bir script ekle (`npm run sprites:manifest`).
@@ -107,7 +107,7 @@ Henüz bitmemiş özellikler kapalı halde koda girebilsin.
   iPhone çentiği ve home bar için safe-area boşlukları.
 - Üstte: coin, enerji (sayı + bir sonraki dolmaya geri sayım), seviye ve XP barı, ayarlar.
 - Altında: 3 sipariş kartı.
-- Ortada: 7 sütun x 9 satır tahta.
+- Ortada: 6 sütun x 7 satır tahta (`config.json` → `board`), kullanılabilir alanı dolduracak şekilde ölçeklenir.
 - Altta: seçili item'ın adı ve seviyesi (bilgi çubuğu) + mağaza butonu.
 - Pinch zoom, double-tap zoom, overscroll ve metin seçimi kapalı (CSS + meta).
 - UI bileşenleri (buton, panel, popup, toast) tekrar kullanılabilir sınıflar olsun.

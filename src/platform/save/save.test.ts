@@ -24,7 +24,11 @@ function memory(): KeyValue & { data: Map<string, string> } {
 function newGame() {
   const bus = new EventBus();
   const game = Game.newGame(content, mulberry32(1), bus, 1000);
-  return { bus, game, text: () => encodeSave(game.snapshot(), DEFAULT_SETTINGS) };
+  return {
+    bus,
+    game,
+    text: () => encodeSave(game.snapshot(), DEFAULT_SETTINGS, content.config.board),
+  };
 }
 
 afterEach(() => vi.useRealTimers());
@@ -41,7 +45,10 @@ describe('save codec', () => {
   it('refills energy for the time spent offline after loading', () => {
     const { game } = newGame();
     game.addEnergy(-10, 1000);
-    const data = decodeSave(encodeSave(game.snapshot(), DEFAULT_SETTINGS), content);
+    const data = decodeSave(
+      encodeSave(game.snapshot(), DEFAULT_SETTINGS, content.config.board),
+      content,
+    );
     const loaded = Game.fromState(content, mulberry32(2), new EventBus(), data.state);
     const regen = content.config.energy.regenSeconds * 1000;
     expect(loaded.getEnergy(1000 + regen * 3)).toBe(content.config.energy.max - 7);
@@ -60,6 +67,42 @@ describe('save codec', () => {
   });
 });
 
+describe('board resize', () => {
+  const { cols, rows } = content.config.board;
+  const gens = content.generators.map((g) => g.id);
+
+  /** A version 1 save: 7x9, generators on the bottom row, `count` items from the top. */
+  function oldSave(count: number) {
+    const { game } = newGame();
+    const state = game.snapshot();
+    state.cells = Array.from({ length: 7 * 9 }, () => ({ kind: 'empty' }) as const);
+    gens.forEach((generatorId, i) => {
+      state.cells[8 * 7 + 1 + i] = { kind: 'generator', id: i + 1, generatorId };
+    });
+    for (let i = 0; i < count; i++)
+      state.cells[i] = { kind: 'item', id: 100 + i, chainId: 'kedi', level: i === 0 ? 5 : 1 };
+    return JSON.stringify({ saveVersion: 1, state, settings: DEFAULT_SETTINGS });
+  }
+
+  it('moves a 7x9 save onto the current board without losing anything', () => {
+    const { state } = decodeSave(oldSave(8), content);
+    expect(state.cells).toHaveLength(cols * rows);
+    expect(state.cells.filter((c) => c.kind === 'item')).toHaveLength(8);
+    const bottom = state.cells.slice(-cols).filter((c) => c.kind === 'generator');
+    expect(bottom).toHaveLength(gens.length);
+    expect(state.coins).toBe(0);
+  });
+
+  it('sells the lowest level items that no longer fit', () => {
+    const free = cols * rows - gens.length;
+    const { state } = decodeSave(oldSave(free + 3), content);
+    const items = state.cells.filter((c) => c.kind === 'item');
+    expect(items).toHaveLength(free);
+    expect(items.some((c) => c.kind === 'item' && c.level === 5)).toBe(true);
+    expect(state.coins).toBe(3 * (content.config.sellValues[0] ?? 0));
+  });
+});
+
 describe('migrations', () => {
   it('runs every step in order up to the target', () => {
     const out = migrate(
@@ -75,6 +118,7 @@ describe('migrations', () => {
 
   it('fails on a missing step or a newer save', () => {
     expect(() => migrate({ saveVersion: 1 }, {}, 2)).toThrow(/no migration/);
+    expect(migrate({ saveVersion: 1 }).board).toEqual({ cols: 7, rows: 9 });
     expect(() => migrate({ saveVersion: 9 }, {}, 1)).toThrow(/newer/);
   });
 });

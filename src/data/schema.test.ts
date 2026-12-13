@@ -83,6 +83,23 @@ describe('validation errors', () => {
     ).toMatch(/used twice/);
   });
 
+  it.each([
+    [6, 7],
+    [5, 6],
+    [7, 9],
+  ])('the start layout fits a %ix%i board, generators on the bottom row', (cols, rows) => {
+    const r = structuredClone(rawContent);
+    any(r.config).board = { cols, rows };
+    const { start } = validateContent(r).config;
+    for (const g of start.generators) expect(g.row).toBe(rows - 1);
+    for (const p of [...start.generators, ...start.items]) {
+      expect(p.col).toBeGreaterThanOrEqual(0);
+      expect(p.col).toBeLessThan(cols);
+      expect(p.row).toBeGreaterThanOrEqual(0);
+      expect(p.row).toBeLessThan(rows);
+    }
+  });
+
   it('rejects reward / sell tables shorter than the longest chain', () => {
     expect(problems((r) => any(r.orders).coinByLevel.pop())[0]).toMatch(/coinByLevel/);
     expect(problems((r) => any(r.config).sellValues.pop())[0]).toMatch(/sellValues/);

@@ -1,10 +1,10 @@
 import Phaser from 'phaser';
 import { createAnimator, type Animator } from '../fx';
 import type { Cell } from '../core/types';
-import { cellAt, cellCenter, dropCell } from '../render/boardLayout';
+import { cellAt, cellCenter, computeBoard, dropCell, type Board } from '../render/boardLayout';
 import type { EntityView } from '../render/EntityView';
 import { ItemRenderer } from '../render/ItemRenderer';
-import { COLORS, DRAG_LIFT, LAYOUT } from '../render/theme';
+import { COLORS, ENTITY_SIZE } from '../render/theme';
 import { getContext, type AppContext } from './context';
 
 /** Pointer travel (game px) after which a press becomes a drag instead of a tap. */
@@ -29,6 +29,7 @@ export class GameScene extends Phaser.Scene {
   private neededDirty = true;
   private dimDirty = true;
   private animator!: Animator;
+  private board!: Board;
   private hinted: EntityView[] = [];
   private press: Press | null = null;
 
@@ -38,8 +39,14 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     this.ctx = getContext(this);
-    this.animator = createAnimator(this, this.ctx.config.animator);
-    this.itemRenderer = new ItemRenderer(this, this.ctx.game.content, this.ctx.assets);
+    this.board = computeBoard(this.ctx.game.cols, this.ctx.game.rows);
+    this.animator = createAnimator(this, this.ctx.config.animator, this.board.cell / ENTITY_SIZE);
+    this.itemRenderer = new ItemRenderer(
+      this,
+      this.ctx.game.content,
+      this.ctx.assets,
+      this.board.cell,
+    );
     this.drawBoard();
     this.highlight = this.add.graphics().setDepth(DEPTH.selection);
     this.needed = this.add.graphics().setDepth(DEPTH.needed);
@@ -86,11 +93,11 @@ export class GameScene extends Phaser.Scene {
   /** Soft green tile behind items that an open order asks for. */
   private drawNeeded(): void {
     this.needed.clear();
-    const size = LAYOUT.cell - 8;
+    const size = this.board.cell - 8;
     for (const id of this.ctx.game.neededItemIds()) {
       const index = this.indexOf(id);
       if (index === null) continue;
-      const { x, y } = cellCenter(index, this.ctx.game.cols);
+      const { x, y } = cellCenter(index, this.board);
       this.needed.fillStyle(COLORS.ready, 0.3);
       this.needed.fillRoundedRect(x - size / 2, y - size / 2, size, size, 14);
     }
@@ -103,8 +110,8 @@ export class GameScene extends Phaser.Scene {
   // ---------- Input ----------
   private onDown(p: Phaser.Input.Pointer): void {
     if (this.press || this.ctx.ui.blocked) return;
-    const { cols, rows, cells } = this.ctx.game;
-    const index = cellAt(p.x, p.y, cols, rows);
+    const { cells } = this.ctx.game;
+    const index = cellAt(p.x, p.y, this.board);
     if (index === null) return;
     const cell = cells[index];
     if (!cell || cell.kind === 'empty') {
@@ -127,7 +134,7 @@ export class GameScene extends Phaser.Scene {
       this.showHints(press.entityId);
       this.ctx.selection.set(press.entityId);
     }
-    view.setPosition(p.x, p.y - DRAG_LIFT);
+    view.setPosition(p.x, p.y - this.board.lift);
   }
 
   private onUp(p: Phaser.Input.Pointer): void {
@@ -149,11 +156,10 @@ export class GameScene extends Phaser.Scene {
     this.animator.putDown(view);
     view.setDepth(DEPTH.entity);
     if (view.kind === 'generator') this.animator.idle(view);
-    const { cols, rows } = this.ctx.game;
-    const to = p.wasCanceled ? null : dropCell(p.x, p.y, cols, rows);
+    const to = p.wasCanceled ? null : dropCell(p.x, p.y, this.board);
     const result = to === null ? 'noop' : this.ctx.game.moveItem(from, to);
     if (result !== 'noop') return;
-    const home = cellCenter(from, cols);
+    const home = cellCenter(from, this.board);
     if (to === from) void this.animator.move(view, home);
     else void this.animator.invalidDrop(view, home);
   }
@@ -191,7 +197,7 @@ export class GameScene extends Phaser.Scene {
 
   // ---------- Core events -> views ----------
   private subscribe(): void {
-    const { bus, selection, game } = this.ctx;
+    const { bus, selection } = this.ctx;
     const dirty = () => {
       this.neededDirty = true;
     };
@@ -208,7 +214,7 @@ export class GameScene extends Phaser.Scene {
     bus.on('ItemMoved', ({ cell, to }) => {
       if (cell.kind === 'empty') return;
       const view = this.views.get(cell.id);
-      if (view) void this.animator.move(view, cellCenter(to, game.cols));
+      if (view) void this.animator.move(view, cellCenter(to, this.board));
       this.drawHighlight();
     });
     bus.on('ItemsSwapped', ({ a, b, cellA, cellB }) => {
@@ -216,7 +222,7 @@ export class GameScene extends Phaser.Scene {
       const va = this.views.get(cellA.id);
       const vb = this.views.get(cellB.id);
       if (va && vb)
-        void this.animator.swap(va, cellCenter(a, game.cols), vb, cellCenter(b, game.cols));
+        void this.animator.swap(va, cellCenter(a, this.board), vb, cellCenter(b, this.board));
       this.drawHighlight();
     });
     bus.on('ItemsMerged', ({ removed, result }) => {
@@ -234,7 +240,7 @@ export class GameScene extends Phaser.Scene {
     });
     bus.on('ItemSpawned', ({ item, from }) => {
       const view = this.addView(item);
-      if (view) void this.animator.spawn(view, from === null ? null : cellCenter(from, game.cols));
+      if (view) void this.animator.spawn(view, from === null ? null : cellCenter(from, this.board));
     });
     bus.on('ItemRemoved', ({ item, reason }) => {
       const view = this.takeView(item.id);
@@ -252,7 +258,7 @@ export class GameScene extends Phaser.Scene {
     const index = this.indexOf(cell.id);
     if (index === null) return null;
     const view = this.itemRenderer.create(cell);
-    const { x, y } = cellCenter(index, this.ctx.game.cols);
+    const { x, y } = cellCenter(index, this.board);
     view.setPosition(x, y).setDepth(DEPTH.entity);
     if (cell.kind === 'generator') this.animator.idle(view);
     this.views.set(cell.id, view);
@@ -271,16 +277,15 @@ export class GameScene extends Phaser.Scene {
   }
 
   private drawBoard(): void {
-    const { cols, rows } = this.ctx.game;
-    const { cell, boardX, boardY } = LAYOUT;
+    const { cols, rows, cell, x, y, width, height } = this.board;
     const g = this.add.graphics().setDepth(DEPTH.tiles);
     g.fillStyle(COLORS.boardBg, 1);
-    g.fillRoundedRect(boardX - 10, boardY - 10, cols * cell + 20, rows * cell + 20, 24);
+    g.fillRoundedRect(x - 6, y - 6, width + 12, height + 12, 22);
     for (let i = 0; i < cols * rows; i++) {
-      const { x, y } = cellCenter(i, cols);
+      const centre = cellCenter(i, this.board);
       const even = ((i % cols) + Math.floor(i / cols)) % 2 === 0;
       g.fillStyle(even ? COLORS.tileA : COLORS.tileB, 1);
-      g.fillRoundedRect(x - cell / 2 + 3, y - cell / 2 + 3, cell - 6, cell - 6, 14);
+      g.fillRoundedRect(centre.x - cell / 2 + 2, centre.y - cell / 2 + 2, cell - 4, cell - 4, 16);
     }
   }
 
@@ -289,8 +294,8 @@ export class GameScene extends Phaser.Scene {
     const id = this.ctx.selection.id;
     const index = id === null ? null : this.indexOf(id);
     if (index === null) return;
-    const { x, y } = cellCenter(index, this.ctx.game.cols);
-    const size = LAYOUT.cell - 4;
+    const { x, y } = cellCenter(index, this.board);
+    const size = this.board.cell - 4;
     this.highlight.lineStyle(5, COLORS.select, 1);
     this.highlight.strokeRoundedRect(x - size / 2, y - size / 2, size, size, 16);
   }
