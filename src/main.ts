@@ -5,6 +5,8 @@ import { EventBus } from './core/eventBus';
 import { Game } from './core/game';
 import { mathRandomRng } from './core/rng';
 import { loadGameData } from './data';
+import { resolveFinalMessage } from './platform/finalMessage';
+import { registerServiceWorker } from './platform/pwa';
 import { SaveSession } from './platform/save/session';
 import { SaveStore } from './platform/save/store';
 import { DEFAULT_SETTINGS } from './platform/save/types';
@@ -16,7 +18,11 @@ import { GameScene } from './scenes/GameScene';
 import { UIScene } from './scenes/UIScene';
 
 function start(): void {
-  const { content, config } = loadGameData();
+  const { content, config: bundled } = loadGameData();
+  const config = {
+    ...bundled,
+    finalMessage: resolveFinalMessage(import.meta.env.VITE_FINAL_MESSAGE, bundled.finalMessage),
+  };
   const bus = new EventBus((e) => console.error(e));
   const store = new SaveStore(window.localStorage, content);
   const loaded = store.load();
@@ -59,6 +65,7 @@ function start(): void {
 }
 
 try {
+  registerServiceWorker();
   start();
 } catch (e) {
   // Content errors are readable; show them on screen while developing.

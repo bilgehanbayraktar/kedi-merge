@@ -20,5 +20,7 @@ const manifest = {
 };
 writeFileSync(join(root, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(
-  `sprites manifest: ${Object.entries(manifest).map(([k, v]) => `${k}=${v.length}`).join(' ')}`,
+  `sprites manifest: ${Object.entries(manifest)
+    .map(([k, v]) => `${k}=${v.length}`)
+    .join(' ')}`,
 );

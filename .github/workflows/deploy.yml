@@ -30,6 +30,8 @@ jobs:
       - run: npm run build
         env:
           VITE_BASE: /kedi-merge/
+          # Kept out of the repository; empty when the secret is not set.
+          VITE_FINAL_MESSAGE: ${{ secrets.FINAL_MESSAGE }}
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
