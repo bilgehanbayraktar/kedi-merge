@@ -52,6 +52,11 @@ tools/.venv/bin/python tools/slice_sheet.py tools/sheets/{ad}.jpeg --names a,b -
 
 Her milestone sonunda `lint`, `test`, `build` geçmeli ve git commit atılmalı.
 
+## Deploy
+
+`main`'e push → `.github/workflows/deploy.yml` (lint, test, build, GitHub Pages). Canlı: https://bilgehanbayraktar.github.io/kedi-merge/
+Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir. PWA ikonları/manifest ve secret'tan final mesajı Milestone 10'da.
+
 ## Render ve sahneler (Milestone 4)
 
 - `main.ts` `AppContext`'i (`src/scenes/context.ts`: game, bus, config, animator, ui, selection, assets) kurar; sahneler `getContext(this)` ile okur.
