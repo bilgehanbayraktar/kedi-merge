@@ -201,6 +201,14 @@ Sprite'lar konvansiyona göre `public/sprites/` klasörüne eklenecek, manifest 
 çalıştırılacak. Kod değişikliği gerekmemeli. Gerekirse sadece registry/loader ayarı.
 
 ### Faz 3 – Animasyon ve his (sonra)
+Temel kısım Milestone 9'a taşındı (BasicAnimator'ın hafif sürümü yerine); kalan cila Faz 3'te.
+`prefers-reduced-motion` desteği korunur.
+- Sürükleme ve birleştirme şu an "boş" hissettiriyor; animasyonlar hızlı ve zayıf.
+- Birleştirme tween'leri yavaşlatılır (~200-300 ms, ease-out); süreler `config.json` → `animator.durations` altında, kodda sabit değil.
+- Birleştirme: iki item hedef hücreye kayıp birleşir, yeni item squash/stretch ile pop-in yapar, küçük partikül patlaması ve çok hafif ekran sarsıntısı.
+- Sürükleme: item parmağın biraz üstünde, hafif büyük ve gölgeli; birleşebilecek hedefler parlar/nefes alır; geçersiz bırakmada kısa sallanma ve geri dönüş.
+- Üreticiler: boştayken yavaş nefes, enerji yokken sönük, dokununca basılma hissi, üzerinde küçük `ui:energy` rozeti.
+
 `JuicyAnimator`: partiküller, squash/stretch, ekran sarsıntısı, coin uçuşu, seviye
 atlama kutlaması, boştaki item'larda hafif "nefes alma" animasyonu.
 

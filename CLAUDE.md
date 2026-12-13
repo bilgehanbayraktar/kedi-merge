@@ -64,6 +64,16 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir. PWA i
 - `GameScene`'de `setGlobalTopOnly(false)` gerekli: yoksa HUD butonunun üstünde bırakılan sürükleme tahtaya ulaşmaz.
 - Item (96px), üretici (96px) ve UI ikonu (64px: coin, energy, xp) sprite'ları hazır; UI ikonlarını HUD (Milestone 5) kullanacak.
 
+## Bilinen eksikler / yapılacaklar
+
+Telefon testi geri bildirimi; Milestone 9'da yapılacak (Faz 3 `JuicyAnimator`'ın temel kısmı buraya taşındı, kalan cila Faz 3'te). `prefers-reduced-motion` desteği kalır.
+
+- Sürükleme ve birleştirme şu an "boş" hissettiriyor; animasyonlar hızlı ve zayıf.
+- Birleştirme tween'leri yavaşlatılır (~200-300 ms, ease-out); süreler `config.json` → `animator.durations` altında, kodda sabit değil.
+- Birleştirme: iki item hedef hücreye kayıp birleşir, yeni item squash/stretch ile pop-in yapar, küçük partikül patlaması ve çok hafif ekran sarsıntısı.
+- Sürükleme: item parmağın biraz üstünde, hafif büyük ve gölgeli; birleşebilecek hedefler parlar/nefes alır; geçersiz bırakmada kısa sallanma ve geri dönüş.
+- Üreticiler: boştayken yavaş nefes, enerji yokken sönük, dokununca basılma hissi, üzerinde küçük `ui:energy` rozeti.
+
 ## Yol haritası
 
 Faz 1 MVP → 2 Sprite → 3 Animasyon/his → 4 Ses → 5 Şehir (`features.city`) → 6 Ek içerik. Bu dosyayı her fazda güncel tut.
