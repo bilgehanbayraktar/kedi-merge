@@ -35,6 +35,10 @@
     "kedi_yatagi",
     "priz"
   ],
-  "ui": [],
+  "ui": [
+    "coin",
+    "energy",
+    "xp"
+  ],
   "characters": []
 }
