@@ -4,3 +4,6 @@ dev-dist
 *.local
 .DS_Store
 .claude/settings.local.json
+tools/.venv
+tools/out
+__pycache__

@@ -28,7 +28,7 @@ Katmanlar tek yönlüdür: `core` hiçbir şeye bağımlı değil; diğerleri co
 - **Event'ler:** Core durum değişikliklerini tipli domain event olarak yayınlar. Tüm isim ve payload tipleri yalnızca `src/core/events.ts` içinde. Yeni özellik = yeni abone; core değişmez.
 - **Core animasyonu beklemez.** Durum anında güncellenir, animasyon sadece görseldir.
 - **Asset registry:** anahtarlar `item:kedi:3`, `generator:kahve_makinesi`, `ui:coin`, `char:sevgilim`. Sprite yoksa placeholder; ikisi aynı boyut/hizayı kullanır.
-- **Sprite dosyaları:** `public/sprites/items/{zincirId}_{seviye}.png`, `generators/{id}.png`, `ui/{isim}.png`, `characters/{id}.png`. 48x48, şeffaf, pixel art. `npm run sprites:manifest` manifesti üretir. Eksik dosya hata vermez.
+- **Sprite dosyaları:** `public/sprites/items/{zincirId}_{seviye}.png`, `generators/{id}.png`, `ui/{isim}.png`, `characters/{id}.png`. 96x96, şeffaf, pixel art. `npm run sprites:manifest` manifesti üretir. Eksik dosya hata vermez.
 - **JSON şemaları:** açılışta doğrulanır (zod); dev modda net hata mesajı.
 - **Kayıt:** localStorage, `saveVersion`. Yeni kayıt alanı = `src/platform/save/migrations.ts`'e migrasyon. 500 ms debounce + `visibilitychange`'de anında kayıt. Bozuk kayıtta `save_backup`, o da bozuksa sıfırdan.
 - **Feature flag'ler:** `config.json` → `features` (`shop`, `finalScreen`, `city`, `dailyReward`...).
@@ -44,6 +44,7 @@ npm run lint             # eslint
 npm test                 # vitest
 npm run sprites:manifest # public/sprites/manifest.json üret
 npm run icons            # placeholder PWA ikonları
+tools/.venv/bin/python tools/slice_sheet.py tools/sheets/{zincir}.jpeg --chain {zincir}   # sheet → item sprite (venv: tools/requirements.txt)
 ```
 
 Her milestone sonunda `lint`, `test`, `build` geçmeli ve git commit atılmalı.
