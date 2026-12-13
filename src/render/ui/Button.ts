@@ -1,0 +1,80 @@
+import Phaser from 'phaser';
+import { COLORS } from '../theme';
+import { makeText } from './text';
+
+export interface ButtonOptions {
+  fill?: number;
+  textColor?: string;
+  fontSize?: number;
+}
+
+/** Centered at (x, y). Fires `onClick` on release inside the button. */
+export class Button extends Phaser.GameObjects.Container {
+  private bg: Phaser.GameObjects.Graphics;
+  private label: Phaser.GameObjects.Text;
+  private enabled = true;
+  /** Only a press that started on this button counts, so a drag released over it does nothing. */
+  private pressed = false;
+  private readonly boxW: number;
+  private readonly boxH: number;
+  private fill: number;
+
+  constructor(
+    scene: Phaser.Scene,
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    text: string,
+    private onClick: () => void,
+    opts: ButtonOptions = {},
+  ) {
+    super(scene, x, y);
+    this.boxW = w;
+    this.boxH = h;
+    this.fill = opts.fill ?? COLORS.accent;
+    this.bg = scene.add.graphics();
+    this.label = makeText(scene, 0, 0, text, {
+      fontSize: `${opts.fontSize ?? 26}px`,
+      fontStyle: 'bold',
+      color: opts.textColor ?? '#ffffff',
+    }).setOrigin(0.5);
+    this.add([this.bg, this.label]);
+    this.setSize(w, h);
+    this.setInteractive({ useHandCursor: true });
+    this.on('pointerdown', () => {
+      if (!this.enabled) return;
+      this.pressed = true;
+      this.setScale(0.95);
+    });
+    this.on('pointerout', () => {
+      this.pressed = false;
+      this.setScale(1);
+    });
+    this.on('pointerup', () => {
+      const clicked = this.pressed && this.enabled;
+      this.pressed = false;
+      this.setScale(1);
+      if (clicked) this.onClick();
+    });
+    this.redraw();
+    scene.add.existing(this);
+  }
+
+  setLabel(text: string): this {
+    this.label.setText(text);
+    return this;
+  }
+
+  setEnabled(enabled: boolean): this {
+    this.enabled = enabled;
+    this.redraw();
+    return this;
+  }
+
+  private redraw(): void {
+    this.bg.clear();
+    this.bg.fillStyle(this.enabled ? this.fill : COLORS.disabled, 1);
+    this.bg.fillRoundedRect(-this.boxW / 2, -this.boxH / 2, this.boxW, this.boxH, 16);
+  }
+}

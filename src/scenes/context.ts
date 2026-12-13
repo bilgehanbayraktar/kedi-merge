@@ -1,0 +1,46 @@
+import type Phaser from 'phaser';
+import type { AssetRegistry } from '../assets/registry';
+import type { EventBus } from '../core/eventBus';
+import type { Game } from '../core/game';
+import type { FullConfig } from '../data/schema';
+import type { Animator } from '../fx';
+import type { UiState } from '../render/ui/UiState';
+
+/** Which board entity (item or generator) is selected. Shared by the board and the HUD. */
+export class Selection {
+  private current: number | null = null;
+  private listeners: (() => void)[] = [];
+
+  get id(): number | null {
+    return this.current;
+  }
+  set(id: number | null): void {
+    this.current = id;
+    for (const l of this.listeners) l();
+  }
+  onChange(listener: () => void): void {
+    this.listeners.push(listener);
+  }
+}
+
+/** Everything the scenes share. Built once in main.ts. */
+export interface AppContext {
+  game: Game;
+  bus: EventBus;
+  config: FullConfig;
+  animator: Animator;
+  ui: UiState;
+  selection: Selection;
+  /** Filled by BootScene once sprites are loaded. */
+  assets: AssetRegistry;
+}
+
+const KEY = 'app';
+
+export function setContext(game: Phaser.Game, ctx: AppContext): void {
+  game.registry.set(KEY, ctx);
+}
+
+export function getContext(scene: Phaser.Scene): AppContext {
+  return scene.registry.get(KEY) as AppContext;
+}

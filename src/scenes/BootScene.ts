@@ -1,10 +1,15 @@
 import Phaser from 'phaser';
+import { AssetLoader } from '../assets/AssetLoader';
+import { getContext } from './context';
 
 export class BootScene extends Phaser.Scene {
   constructor() {
     super('Boot');
   }
   create(): void {
-    this.scene.start('Game');
+    void AssetLoader.load(this).then((assets) => {
+      getContext(this).assets = assets;
+      this.scene.start('Game');
+    });
   }
 }

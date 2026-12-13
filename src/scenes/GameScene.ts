@@ -1,11 +1,189 @@
 import Phaser from 'phaser';
+import type { Cell } from '../core/types';
+import { cellAt, cellCenter } from '../render/boardLayout';
+import type { EntityView } from '../render/EntityView';
+import { ItemRenderer } from '../render/ItemRenderer';
+import { COLORS, LAYOUT } from '../render/theme';
+import { getContext, type AppContext } from './context';
 
+/** Pointer travel (game px) after which a press becomes a drag instead of a tap. */
+const DRAG_THRESHOLD = 12;
+const DEPTH = { tiles: 0, selection: 1, entity: 2, dragged: 10 };
+
+interface Press {
+  pointerId: number;
+  entityId: number;
+  startX: number;
+  startY: number;
+  dragging: boolean;
+}
+
+/** The board: renders core state, turns drags and taps into core calls. */
 export class GameScene extends Phaser.Scene {
+  private ctx!: AppContext;
+  private itemRenderer!: ItemRenderer;
+  private views = new Map<number, EntityView>();
+  private highlight!: Phaser.GameObjects.Graphics;
+  private press: Press | null = null;
+
   constructor() {
     super('Game');
   }
+
   create(): void {
-    this.add.text(360, 640, 'Kedi Merge', { fontSize: '48px', color: '#333' }).setOrigin(0.5);
+    this.ctx = getContext(this);
+    this.itemRenderer = new ItemRenderer(this, this.ctx.game.content, this.ctx.assets);
+    this.drawBoard();
+    this.highlight = this.add.graphics().setDepth(DEPTH.selection);
+    this.ctx.game.cells.forEach((cell) => this.addView(cell));
+    this.subscribe();
+
+    // Otherwise releasing a drag over a HUD button never reaches this scene.
+    this.input.setGlobalTopOnly(false);
+    this.input.on('pointerdown', this.onDown, this);
+    this.input.on('pointermove', this.onMove, this);
+    this.input.on('pointerup', this.onUp, this);
+    this.input.on('pointerupoutside', this.onUp, this);
+    this.ctx.selection.onChange(() => this.drawHighlight());
+
     this.scene.launch('UI');
+  }
+
+  // ---------- Input ----------
+  private onDown(p: Phaser.Input.Pointer): void {
+    if (this.press || this.ctx.ui.blocked) return;
+    const { cols, rows, cells } = this.ctx.game;
+    const index = cellAt(p.x, p.y, cols, rows);
+    if (index === null) return;
+    const cell = cells[index];
+    if (!cell || cell.kind === 'empty') {
+      this.ctx.selection.set(null);
+      return;
+    }
+    this.press = { pointerId: p.id, entityId: cell.id, startX: p.x, startY: p.y, dragging: false };
+  }
+
+  private onMove(p: Phaser.Input.Pointer): void {
+    const press = this.press;
+    if (!press || p.id !== press.pointerId) return;
+    const view = this.views.get(press.entityId);
+    if (!view) return;
+    if (!press.dragging) {
+      if (Math.hypot(p.x - press.startX, p.y - press.startY) < DRAG_THRESHOLD) return;
+      press.dragging = true;
+      this.tweens.killTweensOf(view);
+      view.setDepth(DEPTH.dragged).setScale(1.12);
+      this.ctx.selection.set(press.entityId);
+    }
+    view.setPosition(p.x, p.y);
+  }
+
+  private onUp(p: Phaser.Input.Pointer): void {
+    const press = this.press;
+    if (!press || p.id !== press.pointerId) return;
+    this.press = null;
+    const view = this.views.get(press.entityId);
+    const from = this.indexOf(press.entityId);
+    if (!view || from === null) return;
+    if (!press.dragging) {
+      this.ctx.selection.set(press.entityId);
+      return;
+    }
+    view.setDepth(DEPTH.entity).setScale(1);
+    const { cols, rows } = this.ctx.game;
+    const to = p.wasCanceled ? null : cellAt(p.x, p.y, cols, rows);
+    const result = to === null ? 'noop' : this.ctx.game.moveItem(from, to);
+    if (result === 'noop') void this.ctx.animator.invalidDrop(view, cellCenter(from, cols));
+  }
+
+  // ---------- Core events -> views ----------
+  private subscribe(): void {
+    const { bus, animator, selection, game } = this.ctx;
+    bus.on('ItemMoved', ({ cell, to }) => {
+      if (cell.kind === 'empty') return;
+      const view = this.views.get(cell.id);
+      if (view) void animator.move(view, cellCenter(to, game.cols));
+      this.drawHighlight();
+    });
+    bus.on('ItemsSwapped', ({ a, b, cellA, cellB }) => {
+      if (cellA.kind === 'empty' || cellB.kind === 'empty') return;
+      const va = this.views.get(cellA.id);
+      const vb = this.views.get(cellB.id);
+      if (va && vb) void animator.swap(va, cellCenter(a, game.cols), vb, cellCenter(b, game.cols));
+      this.drawHighlight();
+    });
+    bus.on('ItemsMerged', ({ removed, result }) => {
+      const source = this.takeView(removed[0].id);
+      const target = this.takeView(removed[1].id);
+      const view = this.addView(result)?.setVisible(false);
+      if (source && target && view) {
+        void animator.merge(source, target, view).then(() => {
+          source.destroy();
+          target.destroy();
+          if (view.active) view.setVisible(true);
+        });
+      }
+      selection.set(result.id);
+    });
+    bus.on('ItemSpawned', ({ item, from }) => {
+      const view = this.addView(item);
+      if (view) void animator.spawn(view, from === null ? null : cellCenter(from, game.cols));
+    });
+    bus.on('ItemRemoved', ({ item, reason }) => {
+      const view = this.takeView(item.id);
+      if (view) {
+        const done = reason === 'sold' ? animator.sell(view) : animator.deliver(view);
+        void done.then(() => view.destroy());
+      }
+      if (selection.id === item.id) selection.set(null);
+    });
+  }
+
+  // ---------- Views ----------
+  private addView(cell: Cell): EntityView | null {
+    if (cell.kind === 'empty') return null;
+    const index = this.indexOf(cell.id);
+    if (index === null) return null;
+    const view = this.itemRenderer.create(cell);
+    const { x, y } = cellCenter(index, this.ctx.game.cols);
+    view.setPosition(x, y).setDepth(DEPTH.entity);
+    this.views.set(cell.id, view);
+    return view;
+  }
+
+  private takeView(id: number): EntityView | undefined {
+    const view = this.views.get(id);
+    this.views.delete(id);
+    return view;
+  }
+
+  private indexOf(entityId: number): number | null {
+    const i = this.ctx.game.cells.findIndex((c) => c.kind !== 'empty' && c.id === entityId);
+    return i < 0 ? null : i;
+  }
+
+  private drawBoard(): void {
+    const { cols, rows } = this.ctx.game;
+    const { cell, boardX, boardY } = LAYOUT;
+    const g = this.add.graphics().setDepth(DEPTH.tiles);
+    g.fillStyle(COLORS.boardBg, 1);
+    g.fillRoundedRect(boardX - 10, boardY - 10, cols * cell + 20, rows * cell + 20, 24);
+    for (let i = 0; i < cols * rows; i++) {
+      const { x, y } = cellCenter(i, cols);
+      const even = ((i % cols) + Math.floor(i / cols)) % 2 === 0;
+      g.fillStyle(even ? COLORS.tileA : COLORS.tileB, 1);
+      g.fillRoundedRect(x - cell / 2 + 3, y - cell / 2 + 3, cell - 6, cell - 6, 14);
+    }
+  }
+
+  private drawHighlight(): void {
+    this.highlight.clear();
+    const id = this.ctx.selection.id;
+    const index = id === null ? null : this.indexOf(id);
+    if (index === null) return;
+    const { x, y } = cellCenter(index, this.ctx.game.cols);
+    const size = LAYOUT.cell - 4;
+    this.highlight.lineStyle(5, COLORS.select, 1);
+    this.highlight.strokeRoundedRect(x - size / 2, y - size / 2, size, size, 16);
   }
 }

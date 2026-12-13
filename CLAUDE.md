@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP), Milestone 3 tamam (JSON içerik + zod doğrulama).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
+Durum: **Faz 1 (MVP), Milestone 4 tamam (tahta, sürükle-bırak, birleştirme, satış).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
 
 ## Teknoloji
 
@@ -48,6 +48,13 @@ tools/.venv/bin/python tools/slice_sheet.py tools/sheets/{zincir}.jpeg --chain {
 ```
 
 Her milestone sonunda `lint`, `test`, `build` geçmeli ve git commit atılmalı.
+
+## Render ve sahneler (Milestone 4)
+
+- `main.ts` `AppContext`'i (`src/scenes/context.ts`: game, bus, config, animator, ui, selection, assets) kurar; sahneler `getContext(this)` ile okur.
+- `GameScene` tahtayı çizer, sürükle/dokun girdisini core çağrısına çevirir, görselleri yalnızca domain event'leriyle günceller. `UIScene` HUD ve popup'lar (şimdilik bilgi çubuğu + "Sat").
+- `GameScene`'de `setGlobalTopOnly(false)` gerekli: yoksa HUD butonunun üstünde bırakılan sürükleme tahtaya ulaşmaz.
+- Item sprite'ları hazır; üretici ve UI ikonu sprite'ı yok, placeholder çizilir.
 
 ## Yol haritası
 

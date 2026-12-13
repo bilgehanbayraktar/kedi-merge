@@ -1,0 +1,98 @@
+import Phaser from 'phaser';
+import { assetKeys, type AssetRegistry } from '../assets/registry';
+import type { GameContent, GeneratorCell, ItemCell } from '../core/types';
+import { EntityView } from './EntityView';
+import { darken, ENTITY_SIZE, hexToInt } from './theme';
+import { makeText } from './ui/text';
+
+/**
+ * Creates the visual for an item or generator. Uses a registered sprite when present, otherwise a
+ * placeholder. Both occupy the same ENTITY_SIZE box so adding sprites never shifts the layout.
+ */
+export class ItemRenderer {
+  constructor(
+    private scene: Phaser.Scene,
+    private content: GameContent,
+    private assets: AssetRegistry,
+  ) {}
+
+  create(cell: ItemCell | GeneratorCell): EntityView {
+    return cell.kind === 'item' ? this.createItem(cell) : this.createGenerator(cell);
+  }
+
+  private createItem(cell: ItemCell): EntityView {
+    const view = new EntityView(this.scene, cell.id, 'item');
+    const key = assetKeys.item(cell.chainId, cell.level);
+    if (this.assets.has(key)) {
+      view.add(this.scene.add.image(0, 0, key).setDisplaySize(ENTITY_SIZE, ENTITY_SIZE));
+      return view;
+    }
+    const chain = this.content.chains.find((c) => c.id === cell.chainId);
+    const max = chain?.levels.length ?? 1;
+    const t = max > 1 ? (cell.level - 1) / (max - 1) : 0;
+    const base = hexToInt(chain?.color ?? '#999999');
+    const fill = darken(base, 1 - 0.5 * t);
+    const border = darken(base, 0.55 - 0.2 * t);
+    const g = this.scene.add.graphics();
+    const size = ENTITY_SIZE - 12;
+    g.fillStyle(fill, 1).fillRoundedRect(-size / 2, -size / 2, size, size, 16);
+    g.lineStyle(2 + cell.level * 1.2, border, 1).strokeRoundedRect(
+      -size / 2,
+      -size / 2,
+      size,
+      size,
+      16,
+    );
+    const num = makeText(this.scene, 0, -14, String(cell.level), {
+      fontSize: '44px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+      stroke: '#000000',
+      strokeThickness: 4,
+    }).setOrigin(0.5);
+    const name = makeText(this.scene, 0, 38, chain?.levels[cell.level - 1] ?? '?', {
+      fontSize: '14px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+      stroke: '#000000',
+      strokeThickness: 3,
+      align: 'center',
+      wordWrap: { width: size - 6 },
+    }).setOrigin(0.5, 1);
+    view.add([g, num, name]);
+    return view;
+  }
+
+  private createGenerator(cell: GeneratorCell): EntityView {
+    const view = new EntityView(this.scene, cell.id, 'generator');
+    const key = assetKeys.generator(cell.generatorId);
+    if (this.assets.has(key)) {
+      view.add(this.scene.add.image(0, 0, key).setDisplaySize(ENTITY_SIZE, ENTITY_SIZE));
+      return view;
+    }
+    const def = this.content.generators.find((g) => g.id === cell.generatorId);
+    const chain = this.content.chains.find((c) => c.id === def?.chainId);
+    const color = hexToInt(chain?.color ?? '#999999');
+    const g = this.scene.add.graphics();
+    g.fillStyle(darken(color, 0.7), 1).fillCircle(0, 0, 44);
+    g.fillStyle(color, 1).fillCircle(0, 0, 38);
+    g.lineStyle(5, 0xffffff, 1).strokeCircle(0, 0, 41);
+    // badge marks it as a generator ("tap me")
+    g.fillStyle(0xffffff, 1).fillCircle(28, -28, 16);
+    g.lineStyle(3, darken(color, 0.55), 1).strokeCircle(28, -28, 16);
+    const letter = makeText(this.scene, 0, 2, (def?.name ?? '?').charAt(0).toUpperCase(), {
+      fontSize: '46px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+      stroke: '#000000',
+      strokeThickness: 4,
+    }).setOrigin(0.5);
+    const plus = makeText(this.scene, 28, -29, '+', {
+      fontSize: '26px',
+      fontStyle: 'bold',
+      color: '#' + darken(color, 0.55).toString(16).padStart(6, '0'),
+    }).setOrigin(0.5);
+    view.add([g, letter, plus]);
+    return view;
+  }
+}
