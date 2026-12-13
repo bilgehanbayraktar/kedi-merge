@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP), Milestone 6 tamam (siparişler, seviye, mağaza, final ekranı).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
+Durum: **Faz 1 (MVP), Milestone 7 tamam (kayıt, migrasyon, ayarlar).** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
 
 Teknik spesifikasyon ve yol haritası: `SPEC.md`. Gerçek final mesajı ve fotoğrafı repoya yazılmaz, yalnızca GitHub secret'ında durur.
 
@@ -63,6 +63,11 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir. PWA i
 - `GameScene` tahtayı çizer, sürükle/dokun girdisini core çağrısına çevirir, görselleri yalnızca domain event'leriyle günceller. `UIScene` HUD ve popup'lar (şimdilik bilgi çubuğu + "Sat").
 - `GameScene`'de `setGlobalTopOnly(false)` gerekli: yoksa HUD butonunun üstünde bırakılan sürükleme tahtaya ulaşmaz.
 - Item (96px), üretici (96px) ve UI ikonu (64px: coin, energy, xp) sprite'ları hazır; UI ikonlarını HUD (Milestone 5) kullanacak.
+
+## Kayıt (Milestone 7)
+
+- `src/platform/save/`: `codec` (zod + içerikle uyum kontrolü), `migrations`, `store` (`kedi-merge:save`, `save_backup`; okunamayan kayıt `save_unreadable` altında saklanır), `session` (500 ms debounce, dışa/içe aktarma, sıfırlama). Yeni domain event eklenince `session.ts`'teki `EVENTS` listesine de eklenir (derleme zorlar).
+- `GameState` veya `Settings` değişirse: `SAVE_VERSION`'ı artır, `migrations.ts`'e adım ve test ekle.
 
 ## Bilinen eksikler / yapılacaklar
 

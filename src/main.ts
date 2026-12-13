@@ -1,10 +1,14 @@
 import Phaser from 'phaser';
 import { AssetRegistry } from './assets/registry';
+import { SilentAudio } from './audio/AudioService';
 import { EventBus } from './core/eventBus';
 import { Game } from './core/game';
 import { mathRandomRng } from './core/rng';
 import { loadGameData } from './data';
 import { createAnimator } from './fx';
+import { SaveSession } from './platform/save/session';
+import { SaveStore } from './platform/save/store';
+import { DEFAULT_SETTINGS } from './platform/save/types';
 import { COLORS, GAME_HEIGHT, GAME_WIDTH } from './render/theme';
 import { UiState } from './render/ui/UiState';
 import { BootScene } from './scenes/BootScene';
@@ -15,6 +19,22 @@ import { UIScene } from './scenes/UIScene';
 function start(): void {
   const { content, config } = loadGameData();
   const bus = new EventBus((e) => console.error(e));
+  const store = new SaveStore(window.localStorage, content);
+  const loaded = store.load();
+  const game = loaded
+    ? Game.fromState(content, mathRandomRng, bus, loaded.state)
+    : Game.newGame(content, mathRandomRng, bus, Date.now());
+  const settings = loaded?.settings ?? DEFAULT_SETTINGS;
+  const save = new SaveSession(store, content, () => game.snapshot(), settings, bus);
+  save.flush(); // a new game must survive an immediate reload
+  const audio = new SilentAudio();
+  audio.setSound(settings.sound);
+  audio.setMusic(settings.music);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) save.flush();
+  });
+  window.addEventListener('pagehide', () => save.flush());
+
   const phaser = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
@@ -27,7 +47,9 @@ function start(): void {
     scene: [BootScene, GameScene, UIScene],
   });
   setContext(phaser, {
-    game: Game.newGame(content, mathRandomRng, bus, Date.now()),
+    game,
+    save,
+    audio,
     bus,
     config,
     animator: createAnimator(config.animator),

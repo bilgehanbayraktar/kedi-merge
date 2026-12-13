@@ -50,6 +50,7 @@ export function finalPopup(
   ui: UiState,
   message: string,
   imageKey: string | null,
+  onClose: () => void,
 ): void {
   const height = imageKey ? 900 : 520;
   const box = openModal(scene, ui, { title: '🎉 Gizli Final 🎉', width: 640, height });
@@ -59,5 +60,9 @@ export function finalPopup(
     box.root.add(image);
   }
   popupText(scene, box, imageKey ? 660 : 240, message, 34);
-  box.root.add(new Button(scene, box.cx, box.top + height - 70, 260, 74, 'Kapat', box.close));
+  const close = () => {
+    box.close();
+    onClose();
+  };
+  box.root.add(new Button(scene, box.cx, box.top + height - 70, 260, 74, 'Kapat', close));
 }

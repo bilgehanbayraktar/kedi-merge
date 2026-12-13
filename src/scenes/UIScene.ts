@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { copyText, openTextDialog } from '../platform/textDialog';
+import { settingsPopup } from '../render/ui/settings';
 import { ItemRenderer } from '../render/ItemRenderer';
 import { finalPopup, levelUpPopup, shopPopup } from '../render/ui/dialogs';
 import { OrderCards } from '../render/ui/OrderCards';
@@ -105,12 +107,79 @@ export class UIScene extends Phaser.Scene {
     bus.on('FinalUnlocked', () => {
       this.pendingFinal = config.features.finalScreen === true;
     });
+    // Unlocked earlier but the page was closed before the player saw it.
+    const { game, save } = this.ctx;
+    if (game.finalUnlocked && !save.settings.finalSeen)
+      this.pendingFinal = config.features.finalScreen === true;
   }
 
   private showFinal(): void {
     const { ui, config } = this.ctx;
     const image = this.textures.exists(FINAL_IMAGE) ? FINAL_IMAGE : null;
-    finalPopup(this, ui, config.finalMessage, image);
+    finalPopup(this, ui, config.finalMessage, image, () => {
+      this.ctx.save.updateSettings({ finalSeen: true });
+    });
+  }
+
+  private openSettings(): void {
+    const { ui, save, audio, game, config } = this.ctx;
+    if (ui.blocked) return;
+    settingsPopup(this, ui, {
+      settings: () => save.settings,
+      toggle: (key) => {
+        const on = !save.settings[key];
+        save.updateSettings({ [key]: on });
+        if (key === 'sound') audio.setSound(on);
+        else audio.setMusic(on);
+      },
+      exportSave: () => this.exportSave(),
+      importSave: () => this.importSave(),
+      resetSave: () => void this.resetSave(),
+      showFinal: game.finalUnlocked && config.features.finalScreen ? () => this.showFinal() : null,
+    });
+  }
+
+  private exportSave(): void {
+    const { ui, save } = this.ctx;
+    ui.openModal();
+    openTextDialog({
+      title: 'Kaydı Dışa Aktar',
+      value: save.exportText(),
+      readOnly: true,
+      action: 'Kopyala',
+      onAction: async (text) =>
+        (await copyText(text)) ? 'Kopyalandı!' : 'Kopyalanamadı, metni elle seç.',
+      onClose: () => ui.closeModal(),
+    });
+  }
+
+  private importSave(): void {
+    const { ui, save } = this.ctx;
+    ui.openModal();
+    openTextDialog({
+      title: 'Kaydı İçe Aktar',
+      value: '',
+      readOnly: false,
+      action: 'Yükle (mevcut oyun değişir)',
+      onAction: (text) => {
+        if (!save.importText(text)) return 'Bu metin geçerli bir kayıt değil.';
+        window.location.reload();
+        return 'Yükleniyor...';
+      },
+      onClose: () => ui.closeModal(),
+    });
+  }
+
+  private async resetSave(): Promise<void> {
+    const { ui, save } = this.ctx;
+    const ok = await confirmPopup(this, ui, {
+      title: 'Kayıt silinsin mi?',
+      message: 'Tüm ilerleme silinecek. Bu geri alınamaz.',
+      yes: 'Sıfırla',
+    });
+    if (!ok) return;
+    save.reset();
+    window.location.reload();
   }
 
   private openShop(): void {
@@ -125,7 +194,7 @@ export class UIScene extends Phaser.Scene {
 
   private createHud(): void {
     const { game, bus, config, assets, now } = this.ctx;
-    this.hud = new Hud(this, assets, game, config.energy.max, now);
+    this.hud = new Hud(this, assets, game, config.energy.max, now, () => this.openSettings());
     this.toast = new Toast(this);
     const refresh = () => this.hud.refresh();
     bus.on('CoinsChanged', refresh);

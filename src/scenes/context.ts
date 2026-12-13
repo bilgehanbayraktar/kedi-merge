@@ -3,7 +3,9 @@ import type { AssetRegistry } from '../assets/registry';
 import type { EventBus } from '../core/eventBus';
 import type { Game } from '../core/game';
 import type { FullConfig } from '../data/schema';
+import type { AudioService } from '../audio/AudioService';
 import type { Animator } from '../fx';
+import type { SaveSession } from '../platform/save/session';
 import type { UiState } from '../render/ui/UiState';
 
 /** Which board entity (item or generator) is selected. Shared by the board and the HUD. */
@@ -31,6 +33,8 @@ export interface AppContext {
   animator: Animator;
   ui: UiState;
   selection: Selection;
+  save: SaveSession;
+  audio: AudioService;
   /** Wall clock in ms. The core never reads time itself. */
   now: () => number;
   /** Filled by BootScene once sprites are loaded. */

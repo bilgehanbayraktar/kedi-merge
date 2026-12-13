@@ -1,6 +1,7 @@
 import type Phaser from 'phaser';
 import type { AssetRegistry } from '../../assets/registry';
 import type { Game } from '../../core/game';
+import { Button } from './Button';
 import { formatCountdown, xpProgress } from '../format';
 import { COLORS, LAYOUT } from '../theme';
 import { makeIcon } from './icon';
@@ -25,6 +26,7 @@ export class Hud {
     private game: Game,
     private energyMax: number,
     private now: () => number,
+    onSettings: () => void,
   ) {
     const top = LAYOUT.hudY;
     const mid = top + HEIGHT / 2;
@@ -47,6 +49,8 @@ export class Hud {
       0.5,
     );
     this.xpBar = scene.add.graphics();
+
+    new Button(scene, 675, mid, 66, HEIGHT, '⚙', onSettings, { fontSize: 38 });
 
     this.refresh();
   }
