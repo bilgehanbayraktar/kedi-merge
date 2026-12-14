@@ -293,6 +293,10 @@ export class GameScene extends Phaser.Scene {
     ] as const)
       bus.on(name, dirty);
     bus.on('CellUnlocked', ({ cellId: id }) => this.openCell(id));
+    bus.on('GeneratorPlaced', ({ cell }) => {
+      this.addView(cell);
+      this.dimDirty = true;
+    });
     bus.on('ItemMoved', ({ cell, to }) => {
       if (cell.kind === 'empty') return;
       const view = this.views.get(cell.id);

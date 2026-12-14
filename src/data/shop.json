@@ -2,7 +2,52 @@
   {
     "id": "energy50",
     "name": "+50 Enerji",
-    "cost": 100,
-    "effect": { "type": "energy", "amount": 50 }
+    "tab": "energy",
+    "type": "energy",
+    "price": 100,
+    "payload": { "amount": 50 },
+    "requiresLevel": 1
+  },
+  {
+    "id": "item_pack",
+    "name": "Eşya Paketi",
+    "tab": "resources",
+    "type": "itemPack",
+    "price": 30,
+    "payload": {
+      "count": 3,
+      "levels": [
+        { "level": 1, "weight": 85 },
+        { "level": 2, "weight": 15 }
+      ]
+    },
+    "requiresLevel": 2
+  },
+  {
+    "id": "extra_generator",
+    "name": "Ek Üretici",
+    "tab": "resources",
+    "type": "generator",
+    "price": 600,
+    "payload": { "maxPerKind": 2 },
+    "requiresLevel": 5
+  },
+  {
+    "id": "cell_unlock",
+    "name": "Hücre Aç",
+    "tab": "board",
+    "type": "cellUnlock",
+    "price": 0,
+    "payload": {},
+    "requiresLevel": 1
+  },
+  {
+    "id": "daily_gift",
+    "name": "Günlük Hediye",
+    "tab": "gift",
+    "type": "dailyGift",
+    "price": 0,
+    "payload": { "energy": 30, "coins": 50, "cooldownHours": 20 },
+    "requiresLevel": 1
   }
 ]

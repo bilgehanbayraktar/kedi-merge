@@ -2,7 +2,7 @@
  * Single source of truth for all domain events emitted by the core.
  * Render / fx / audio / save layers subscribe; core never knows who listens.
  */
-import type { Cell, ItemCell, Order } from './types';
+import type { Cell, GeneratorCell, ItemCell, Order } from './types';
 
 export interface GameEvents {
   /** Item or generator moved to an empty cell. */
@@ -28,6 +28,8 @@ export interface GameEvents {
   LocationUnlocked: { locationId: string };
   LocationCompleted: { locationId: string };
   CellUnlocked: { cellId: string };
+  /** A bought generator appeared on the board. */
+  GeneratorPlaced: { cell: GeneratorCell; to: number };
   ChainMaxReached: { chainId: string };
   FinalUnlocked: Record<string, never>;
   ShopPurchased: { shopItemId: string; cost: number };

@@ -59,13 +59,27 @@ export interface OrderRules {
   starRules: { minItemLevel: number; stars: number }[];
 }
 
-export type ShopEffect = { type: 'energy'; amount: number };
-export interface ShopItemDef {
+export type ShopTab = 'energy' | 'resources' | 'board' | 'gift';
+
+interface ShopBase {
   id: string;
   name: string;
-  cost: number;
-  effect: ShopEffect;
+  tab: ShopTab;
+  /** Coins. Ignored for `cellUnlock` (the lock has its own price). */
+  price: number;
+  requiresLevel: number;
 }
+export type ShopItemDef = ShopBase &
+  (
+    | { type: 'energy'; payload: { amount: number } }
+    /** Random items of a chain the player picks. */
+    | { type: 'itemPack'; payload: { count: number; levels: SpawnWeight[] } }
+    /** One more generator of a kind the player picks; `maxPerKind` counts the starting one. */
+    | { type: 'generator'; payload: { maxPerKind: number } }
+    /** Opens the next locked cell. */
+    | { type: 'cellUnlock'; payload: Record<string, never> }
+    | { type: 'dailyGift'; payload: { energy: number; coins: number; cooldownHours: number } }
+  );
 
 export interface Point {
   x: number;

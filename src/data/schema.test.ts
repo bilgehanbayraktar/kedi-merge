@@ -47,7 +47,7 @@ describe('validation errors', () => {
   it('collects problems from several files at once', () => {
     const p = problems((r) => {
       any(r.chains)[0].color = 'red';
-      any(r.shop)[0].cost = -1;
+      any(r.shop)[0].price = -1;
     });
     expect(p.some((x) => x.startsWith('chains.json'))).toBe(true);
     expect(p.some((x) => x.startsWith('shop.json'))).toBe(true);
@@ -184,5 +184,21 @@ describe('locked cells', () => {
     });
     expect(p.join('\n')).toMatch(/outside the board/);
     expect(p.join('\n')).toMatch(/used by the start layout/);
+  });
+});
+
+describe('shop.json checks', () => {
+  it('offers only the energy pack while the new shop is off', () => {
+    const raw = fresh();
+    any(raw.config).features.shopV2 = false;
+    expect(validateContent(raw).content.shop.map((s) => s.id)).toEqual(['energy50']);
+  });
+
+  it('rejects unknown types, free goods and impossible pack levels', () => {
+    expect(problems((r) => (any(r.shop)[0].type = 'loot'))[0]).toMatch(/^shop\.json/);
+    expect(problems((r) => (any(r.shop)[0].price = 0)).join()).toMatch(/price: must be positive/);
+    expect(problems((r) => (any(r.shop)[1].payload.levels[0].level = 9)).join()).toMatch(
+      /shortest chain/,
+    );
   });
 });

@@ -1,18 +1,28 @@
 import { describe, expect, it } from 'vitest';
-import { loadGameData } from './index';
+import { loadGameData, rawContent } from './index';
+import { validateContent, type RawContent } from './schema';
 
-const { content } = loadGameData();
+// Everything the shop can ever sell, whatever is switched on today.
+const all = JSON.parse(JSON.stringify(rawContent)) as RawContent;
+for (const flag of ['shopV2', 'lockedCells', 'dailyReward'])
+  (all.config as { features: Record<string, boolean> }).features[flag] = true;
+const { content } = validateContent(all);
 const maxLevel = Math.max(...content.chains.map((c) => c.levels.length));
 const levels = Array.from({ length: maxLevel }, (_, i) => i + 1);
 /** Energy cost of a level-L item grows as 2^(L-1) (two of the previous level merge). */
 const energyCost = (level: number) => 2 ** (level - 1);
 
 describe('economy', () => {
-  const rates = content.shop.map((s) => s.cost / s.effect.amount); // coins per energy
+  const rates = content.shop.flatMap((s) =>
+    s.type === 'energy' ? [s.price / s.payload.amount] : [],
+  ); // coins per energy
   const cheapest = Math.min(...rates);
+  const offer = <T extends string>(type: T) => content.shop.filter((s) => s.type === type);
 
-  it('has an energy pack in the shop', () => {
-    expect(content.shop.length).toBeGreaterThan(0);
+  it('keeps the generous energy pack as it was', () => {
+    expect(rates).toEqual([2]);
+    expect(content.shop.find((s) => s.id === 'energy50')?.price).toBe(100);
+    expect(loadGameData().content.shop.length).toBeGreaterThan(0);
   });
 
   it('selling never beats buying energy (no infinite coin loop via sell + shop)', () => {
@@ -40,5 +50,32 @@ describe('economy', () => {
         content.config.sellValues[level - 1] as number,
       );
     }
+  });
+
+  it('sells item packs for more than their items bring back', () => {
+    for (const s of offer('itemPack')) {
+      if (s.type !== 'itemPack') continue;
+      const best = Math.max(...s.payload.levels.map((l) => l.level));
+      const sold = s.payload.count * (content.config.sellValues[best - 1] as number);
+      const delivered = s.payload.count * (content.orders.coinByLevel[best - 1] as number);
+      expect(s.price, 'sell + buy loop').toBeGreaterThan(sold);
+      expect(s.price, 'buy + deliver loop').toBeGreaterThan(delivered);
+    }
+  });
+
+  it('cannot profit from an extra generator: its output is still bounded by energy', () => {
+    for (const g of content.generators) {
+      expect(g.energyCost, g.id).toBeGreaterThan(0);
+      for (const e of g.spawnTable)
+        expect(content.config.sellValues[e.level - 1] as number).toBeLessThan(
+          energyCost(e.level) * cheapest,
+        );
+    }
+    for (const s of offer('generator')) expect(s.price).toBeGreaterThan(0);
+  });
+
+  it('gives the daily gift at most once in 20 hours', () => {
+    for (const s of offer('dailyGift'))
+      if (s.type === 'dailyGift') expect(s.payload.cooldownHours).toBeGreaterThanOrEqual(20);
   });
 });

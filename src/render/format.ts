@@ -17,3 +17,11 @@ export function xpProgress(
   const done = Math.max(0, xp - prev);
   return { ratio: Math.min(1, done / (next - prev)), label: `${done}/${next - prev}` };
 }
+
+/** "19 sa 5 dk", "5 dk" or "<1 dk". */
+export function formatWait(ms: number): string {
+  const minutes = Math.ceil(ms / 60_000);
+  if (minutes <= 1) return '<1 dk';
+  const hours = Math.floor(minutes / 60);
+  return hours ? `${hours} sa ${minutes % 60} dk` : `${minutes} dk`;
+}

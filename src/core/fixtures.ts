@@ -52,7 +52,17 @@ export function testContent(overrides: Partial<GameContent> = {}): GameContent {
         { minItemLevel: 2, stars: 2 },
       ],
     },
-    shop: [{ id: 'energy50', name: '+50', cost: 100, effect: { type: 'energy', amount: 50 } }],
+    shop: [
+      {
+        id: 'energy50',
+        name: '+50',
+        tab: 'energy',
+        type: 'energy',
+        price: 100,
+        payload: { amount: 50 },
+        requiresLevel: 1,
+      },
+    ],
     map: {
       locations: [
         {
@@ -107,6 +117,7 @@ export function recorder(bus: EventBus) {
     'LocationUnlocked',
     'LocationCompleted',
     'CellUnlocked',
+    'GeneratorPlaced',
   ];
   for (const n of names) bus.on(n, (p: GameEvents[typeof n]) => log.push({ name: n, payload: p }));
   return {

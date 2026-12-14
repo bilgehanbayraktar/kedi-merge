@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP) bitti, canlıda. Şimdi Faz 5 (harita, görevler, mağaza v2): M11–M18**, spesifikasyon `SPEC_FAZ5.md`. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
+Durum: **Faz 1 (MVP) bitti, canlıda. Şimdi Faz 5 (harita, görevler, mağaza v2): M11–M18**, spesifikasyon `SPEC_FAZ5.md`. M11–M16 tamam (M16 fiyat onayı bekliyor), sırada M17. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
 
 Teknik spesifikasyon ve yol haritası: `SPEC.md` (MVP) ve `SPEC_FAZ5.md` (şu anki faz; çelişirse Faz 5 geçerli). Gerçek final mesajı ve fotoğrafı repoya yazılmaz, yalnızca GitHub secret'ında durur.
 
@@ -91,6 +91,11 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 
 - `config.json` → `board.lockedCells` (`cell:[c,r]`, `unlockLevel`, `coinCost`); `features.lockedCells` kapalıysa `validateContent` listeyi boşaltır (değerler onay bekliyor, şimdilik kapalı).
 - Kilit `Cell` türü değil: `game.lockAt(i)` (config eksi `unlockedCells`). Core kilitli hücreye taşımaz/spawn etmez; `unlockCell("c_r")`. Eski kayıtta dolu olan hücre açık sayılır (item kaybolmaz).
+
+## Mağaza v2 (M16)
+
+- `shop.json`: `{id, name, tab, type, price, payload, requiresLevel}`; tipler `energy | itemPack | generator | cellUnlock | dailyGift`. `validateContent` kapalı özelliğin ürününü listeden çıkarır (`shopV2`, `lockedCells`, `dailyReward`). Fiyatlar onay bekliyor; üç flag kapalı.
+- Core: `buyShopItem(id, now, choice?)`, `shopStatus`, `shopPrice` (hücre fiyatı `lockedCells`'ten), `giftWaitMs`, `nextLock`. Yeni event: `GeneratorPlaced`.
 
 ## Sekmeler ve kabuk (M11)
 

@@ -6,6 +6,7 @@ import type {
   ChainDef,
   GameContent,
   GameState,
+  GeneratorCell,
   GeneratorDef,
   ItemCell,
   LockedCellDef,
@@ -21,7 +22,16 @@ export const cellId = (col: number, row: number) => `${col}_${row}`;
 
 export type MoveResult = 'moved' | 'merged' | 'swapped' | 'noop';
 export type TapResult = 'spawned' | 'no_energy' | 'board_full' | 'invalid';
-export type PurchaseResult = 'ok' | 'not_enough_coins' | 'unknown_item';
+export type PurchaseResult =
+  | 'ok'
+  | 'not_enough_coins'
+  | 'unknown_item'
+  | 'level_locked'
+  | 'needs_choice'
+  | 'board_full'
+  | 'limit_reached'
+  | 'nothing_locked'
+  | 'not_ready';
 
 /** Stars an order pays: set by the hardest item it asks for. */
 export function orderStars(
@@ -284,14 +294,108 @@ export class Game {
     this.s.coins += delta;
     this.bus.emit('CoinsChanged', { coins: this.s.coins, delta });
   }
-  buyShopItem(shopItemId: string, now: number): PurchaseResult {
+  /**
+   * Buys (or claims) a shop item. `choice` is the chain id for an item pack and the generator id
+   * for an extra generator. Nothing changes unless the result is 'ok'.
+   */
+  buyShopItem(shopItemId: string, now: number, choice?: string): PurchaseResult {
     const item = this.content.shop.find((i) => i.id === shopItemId);
     if (!item) return 'unknown_item';
-    if (this.s.coins < item.cost) return 'not_enough_coins';
-    this.addCoins(-item.cost);
-    if (item.effect.type === 'energy') this.addEnergy(item.effect.amount, now);
-    this.bus.emit('ShopPurchased', { shopItemId, cost: item.cost });
+    const check = this.shopStatus(shopItemId, now, choice);
+    if (check !== 'ok') return check;
+    const price = this.shopPrice(shopItemId);
+
+    switch (item.type) {
+      case 'energy':
+        this.addCoins(-price);
+        this.addEnergy(item.payload.amount, now);
+        break;
+      case 'itemPack':
+        this.addCoins(-price);
+        for (let i = 0; i < item.payload.count; i++)
+          this.addItem(choice as string, pickWeighted(this.rng, item.payload.levels).level);
+        break;
+      case 'generator':
+        this.addCoins(-price);
+        this.placeGenerator(choice as string);
+        break;
+      case 'cellUnlock': {
+        const lock = this.nextLock() as LockedCellDef;
+        this.unlockCell(cellId(...lock.cell));
+        break;
+      }
+      case 'dailyGift':
+        this.s.shopState.dailyGiftAt = now;
+        this.addCoins(item.payload.coins);
+        this.addEnergy(item.payload.energy, now);
+        break;
+    }
+    this.bus.emit('ShopPurchased', { shopItemId, cost: price });
     return 'ok';
+  }
+
+  /** What buying would answer right now. Without `choice`, items that need one say so last. */
+  shopStatus(shopItemId: string, now: number, choice?: string): PurchaseResult {
+    const item = this.content.shop.find((i) => i.id === shopItemId);
+    if (!item) return 'unknown_item';
+    if (this.s.level < item.requiresLevel) return 'level_locked';
+    if (item.type === 'dailyGift') return this.giftWaitMs(shopItemId, now) ? 'not_ready' : 'ok';
+    if (item.type === 'cellUnlock' && !this.nextLock()) return 'nothing_locked';
+    if (this.s.coins < this.shopPrice(shopItemId)) return 'not_enough_coins';
+
+    if (item.type === 'itemPack') {
+      if (this.freeCells() < item.payload.count) return 'board_full';
+      if (!choice || !this.chains.has(choice)) return 'needs_choice';
+    }
+    if (item.type === 'generator') {
+      if (this.freeCells() < 1) return 'board_full';
+      if (!choice || !this.generators.has(choice)) return 'needs_choice';
+      if (this.generatorCount(choice) >= item.payload.maxPerKind) return 'limit_reached';
+    }
+    return 'ok';
+  }
+
+  /** Current price; for a cell it is the price of the next lock. */
+  shopPrice(shopItemId: string): number {
+    const item = this.content.shop.find((i) => i.id === shopItemId);
+    if (!item) return 0;
+    return item.type === 'cellUnlock' ? (this.nextLock()?.coinCost ?? 0) : item.price;
+  }
+
+  /** Time until the daily gift can be claimed again; 0 when it is ready. */
+  giftWaitMs(shopItemId: string, now: number): number {
+    const item = this.content.shop.find((i) => i.id === shopItemId);
+    const last = this.s.shopState.dailyGiftAt;
+    if (item?.type !== 'dailyGift' || last === null) return 0;
+    const cooldown = item.payload.cooldownHours * 3_600_000;
+    // Capped, so a clock set back cannot make the wait longer than one cooldown.
+    return Math.min(cooldown, Math.max(0, last + cooldown - now));
+  }
+
+  /** The locked cell that would open next by level. */
+  nextLock(): LockedCellDef | null {
+    const open = (this.content.config.board.lockedCells ?? []).filter(
+      (l) => !this.s.unlockedCells.includes(cellId(...l.cell)),
+    );
+    return open.sort((a, b) => a.unlockLevel - b.unlockLevel)[0] ?? null;
+  }
+
+  generatorCount(generatorId: string): number {
+    return this.s.cells.filter((c) => c.kind === 'generator' && c.generatorId === generatorId)
+      .length;
+  }
+
+  private freeCells(): number {
+    return this.s.cells.filter((c, i) => c.kind === 'empty' && !this.lockAt(i)).length;
+  }
+
+  private placeGenerator(generatorId: string): void {
+    // Next to the others, which live on the bottom row.
+    const to = this.nearestEmpty(this.s.cells.length - 1 - Math.floor(this.cols / 2));
+    if (to === null) return;
+    const cell: GeneratorCell = { kind: 'generator', id: this.s.nextId++, generatorId };
+    this.s.cells[to] = cell;
+    this.bus.emit('GeneratorPlaced', { cell, to });
   }
 
   // ---------- Progression ----------

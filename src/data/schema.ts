@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { CoreConfig, GameContent } from '../core/types';
+import type { CoreConfig, GameContent, ShopItemDef } from '../core/types';
 
 const id = z.string().regex(/^[a-z0-9_]+$/, 'must be lowercase letters, digits or _');
 const posInt = z.number().int().positive();
@@ -42,13 +42,39 @@ export const ordersSchema = z.object({
   starRules: z.array(z.object({ minItemLevel: posInt, stars: posInt })).min(1),
 });
 
+const weights = z.array(z.object({ level: posInt, weight: z.number().positive() })).min(1);
+const shopBase = {
+  id,
+  name: z.string().min(1),
+  tab: z.enum(['energy', 'resources', 'board', 'gift']),
+  price: z.number().int().nonnegative(),
+  requiresLevel: posInt,
+};
+
 export const shopSchema = z.array(
-  z.object({
-    id,
-    name: z.string().min(1),
-    cost: posInt,
-    effect: z.object({ type: z.literal('energy'), amount: posInt }),
-  }),
+  z.discriminatedUnion('type', [
+    z.object({ ...shopBase, type: z.literal('energy'), payload: z.object({ amount: posInt }) }),
+    z.object({
+      ...shopBase,
+      type: z.literal('itemPack'),
+      payload: z.object({ count: posInt, levels: weights }),
+    }),
+    z.object({
+      ...shopBase,
+      type: z.literal('generator'),
+      payload: z.object({ maxPerKind: posInt }),
+    }),
+    z.object({ ...shopBase, type: z.literal('cellUnlock'), payload: z.object({}).strict() }),
+    z.object({
+      ...shopBase,
+      type: z.literal('dailyGift'),
+      payload: z.object({
+        energy: z.number().int().nonnegative(),
+        coins: z.number().int().nonnegative(),
+        cooldownHours: posInt,
+      }),
+    }),
+  ]),
 );
 
 const point = z.object({ x: z.number(), y: z.number() });
@@ -303,6 +329,15 @@ export function validateContent(raw: RawContent): GameData {
     place(`items[${i}]`, it);
   });
 
+  const minChain = Math.min(...chains.map((c) => c.levels.length));
+  shop.forEach((item, i) => {
+    const where = `shop.json: [${i}]`;
+    if (item.type !== 'cellUnlock' && item.type !== 'dailyGift' && item.price <= 0)
+      problems.push(`${where}.price: must be positive`);
+    if (item.type === 'itemPack' && item.payload.levels.some((l) => l.level > minChain))
+      problems.push(`${where}.payload.levels: a level above ${minChain} (shortest chain)`);
+  });
+
   const locked = new Set<number>();
   config.board.lockedCells.forEach((l, i) => {
     const [col, row] = l.cell;
@@ -320,8 +355,16 @@ export function validateContent(raw: RawContent): GameData {
   if (problems.length) throw new ContentError(problems);
   // With the feature off the core never sees a lock.
   if (!config.features.lockedCells) config.board.lockedCells = [];
+  // Likewise the shop only offers what is switched on.
+  const offered = shop.filter((item) => {
+    if (item.type === 'energy') return true;
+    if (!config.features.shopV2) return false;
+    if (item.type === 'cellUnlock') return config.features.lockedCells === true;
+    if (item.type === 'dailyGift') return config.features.dailyReward === true;
+    return true;
+  }) as ShopItemDef[];
   return {
-    content: { chains, generators, orders, shop, map, config },
+    content: { chains, generators, orders, shop: offered, map, config },
     config,
   };
 }

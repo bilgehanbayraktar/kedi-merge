@@ -30,6 +30,7 @@ const EVENTS: Record<GameEventName, true> = {
   LocationUnlocked: true,
   LocationCompleted: true,
   CellUnlocked: true,
+  GeneratorPlaced: true,
 };
 
 /** Autosave plus the player-facing save actions. */

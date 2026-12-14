@@ -40,6 +40,7 @@ export class ShellScene extends Phaser.Scene {
     this.ctx.nav.onChange((tab) => this.show(tab));
     this.watchProgress();
     this.keepTime();
+    this.watchGift();
     if (import.meta.env.DEV) addDebugButton(() => this.openDebug());
   }
 
@@ -88,6 +89,17 @@ export class ShellScene extends Phaser.Scene {
     });
     // Keeps the countdown moving between regen events.
     this.time.addEvent({ delay: 1000, loop: true, callback: refresh });
+  }
+
+  /** A dot on the shop tab while the daily gift waits. */
+  private watchGift(): void {
+    const { game, now, bus } = this.ctx;
+    const gift = game.content.shop.find((s) => s.type === 'dailyGift');
+    if (!gift) return;
+    const check = () => this.tabBar.setBadge('shop', game.shopStatus(gift.id, now()) === 'ok');
+    check();
+    this.time.addEvent({ delay: 1000, loop: true, callback: check });
+    bus.on('ShopPurchased', check);
   }
 
   /** Energy regen: ticks once a second on every tab, and right away when the app comes back. */
