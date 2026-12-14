@@ -82,7 +82,19 @@ export const mapSchema = z.object({
 });
 
 export const configSchema = z.object({
-  board: z.object({ cols: posInt, rows: posInt }),
+  board: z.object({
+    cols: posInt,
+    rows: posInt,
+    lockedCells: z
+      .array(
+        z.object({
+          cell: z.tuple([z.number().int().nonnegative(), z.number().int().nonnegative()]),
+          unlockLevel: posInt,
+          coinCost: posInt,
+        }),
+      )
+      .default([]),
+  }),
   energy: z.object({ max: posInt, regenSeconds: posInt }),
   xpThresholds: z.array(posInt),
   sellValues: numTable,
@@ -112,6 +124,7 @@ export const configSchema = z.object({
       breathe: posInt,
       popup: posInt,
       decorPop: posInt,
+      unlock: posInt,
     }),
   }),
   hintText: z.string(),
@@ -290,7 +303,23 @@ export function validateContent(raw: RawContent): GameData {
     place(`items[${i}]`, it);
   });
 
+  const locked = new Set<number>();
+  config.board.lockedCells.forEach((l, i) => {
+    const [col, row] = l.cell;
+    const where = `config.json: board.lockedCells[${i}]`;
+    if (col >= config.board.cols || row >= config.board.rows)
+      return void problems.push(`${where}: (${col},${row}) is outside the board`);
+    const k = row * config.board.cols + col;
+    if (locked.has(k)) problems.push(`${where}: cell (${col},${row}) is listed twice`);
+    if (taken.has(k)) problems.push(`${where}: cell (${col},${row}) is used by the start layout`);
+    if (l.unlockLevel > maxPlayerLevel)
+      problems.push(`${where}: unlockLevel is above the highest player level ${maxPlayerLevel}`);
+    locked.add(k);
+  });
+
   if (problems.length) throw new ContentError(problems);
+  // With the feature off the core never sees a lock.
+  if (!config.features.lockedCells) config.board.lockedCells = [];
   return {
     content: { chains, generators, orders, shop, map, config },
     config,

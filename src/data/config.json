@@ -1,5 +1,20 @@
 {
-  "board": { "cols": 6, "rows": 7 },
+  "board": {
+    "cols": 6,
+    "rows": 7,
+    "lockedCells": [
+      { "cell": [0, 2], "unlockLevel": 2, "coinCost": 40 },
+      { "cell": [5, 2], "unlockLevel": 3, "coinCost": 60 },
+      { "cell": [0, 1], "unlockLevel": 4, "coinCost": 100 },
+      { "cell": [5, 1], "unlockLevel": 5, "coinCost": 150 },
+      { "cell": [2, 0], "unlockLevel": 6, "coinCost": 200 },
+      { "cell": [3, 0], "unlockLevel": 7, "coinCost": 300 },
+      { "cell": [1, 0], "unlockLevel": 8, "coinCost": 400 },
+      { "cell": [4, 0], "unlockLevel": 9, "coinCost": 500 },
+      { "cell": [0, 0], "unlockLevel": 10, "coinCost": 650 },
+      { "cell": [5, 0], "unlockLevel": 11, "coinCost": 800 }
+    ]
+  },
   "energy": { "max": 100, "regenSeconds": 120 },
   "xpThresholds": [20, 50, 95, 155, 235, 340, 470, 630, 825, 1060, 1340, 1670, 2060, 2510],
   "sellValues": [1, 2, 5, 10, 20, 40, 80],
@@ -43,7 +58,8 @@
       "shake": 110,
       "breathe": 1300,
       "popup": 160,
-      "decorPop": 450
+      "decorPop": 450,
+      "unlock": 400
     }
   },
   "hintText": "Aynı iki şeyi üst üste sürükle!",

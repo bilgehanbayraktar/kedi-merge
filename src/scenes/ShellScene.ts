@@ -115,6 +115,7 @@ export class ShellScene extends Phaser.Scene {
     // Unlocked earlier but the page was closed before the player saw it.
     if (game.finalUnlocked && !save.settings.finalSeen) queueFinal();
     if (config.features.map) this.watchMap();
+    bus.on('CellUnlocked', () => this.toast.show('Tahtada yeni bir hücre açıldı!'));
   }
 
   private watchMap(): void {

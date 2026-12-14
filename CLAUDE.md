@@ -87,6 +87,11 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 - Sprite klasörleri: `map/` (192), `decor/` (160), `backgrounds/` (720×1280, lineer filtre), `ui/` yeni ikonlar 96. Kafe/bar/balkon dekorları ve lokasyon arka planları henüz yok (placeholder).
 - Komutlar: `slice_sheet.py ... --dilate 0.02` (yeni sheet'lerde nesneler birbirine yakın). `ev_lamba` pembe hüzme yüzünden `--tolerance 180` çalıştırmasından alındı (diğer dekorlar varsayılan 110). `tools/make_ui_art.py` XP rozetini ve harita arka planını üretir.
 
+## Kilitli hücreler (M15)
+
+- `config.json` → `board.lockedCells` (`cell:[c,r]`, `unlockLevel`, `coinCost`); `features.lockedCells` kapalıysa `validateContent` listeyi boşaltır (değerler onay bekliyor, şimdilik kapalı).
+- Kilit `Cell` türü değil: `game.lockAt(i)` (config eksi `unlockedCells`). Core kilitli hücreye taşımaz/spawn etmez; `unlockCell("c_r")`. Eski kayıtta dolu olan hücre açık sayılır (item kaybolmaz).
+
 ## Sekmeler ve kabuk (M11)
 
 - Sahne sırası (sonraki üstte): `Boot`, `Game`, `UI`, `Shop`, (`Map`), `Shell`. `ShellScene` her sekmede açık: HUD, tab bar, toast, **tüm popup'lar**, enerji `tick`'i. Sekme geçişi sahneleri sleep/wake eder (`src/render/nav.ts`; kapalı özelliğin sekmesi yoktur).

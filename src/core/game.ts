@@ -8,10 +8,16 @@ import type {
   GameState,
   GeneratorDef,
   ItemCell,
+  LockedCellDef,
   Order,
   OrderRequirement,
   OrderRules,
 } from './types';
+
+export type UnlockResult = 'ok' | 'not_locked' | 'not_enough_coins';
+
+/** Stable name of a board cell, used in saves. */
+export const cellId = (col: number, row: number) => `${col}_${row}`;
 
 export type MoveResult = 'moved' | 'merged' | 'swapped' | 'noop';
 export type TapResult = 'spawned' | 'no_energy' | 'board_full' | 'invalid';
@@ -54,6 +60,12 @@ export class Game {
     this.map = new MapProgress(content.map, () => this.s);
     // A new or loaded game already has what its level opens; nothing to announce.
     for (const loc of this.map.pendingUnlocks()) this.s.unlockedLocations.push(loc.id);
+    // Same for cells. A cell that already holds something (a save from before locks) stays open.
+    for (const lock of content.config.board.lockedCells ?? []) {
+      const [col, row] = lock.cell;
+      const occupied = this.s.cells[row * this.cols + col]?.kind !== 'empty';
+      if (occupied || lock.unlockLevel <= this.s.level) this.markUnlocked(cellId(col, row));
+    }
   }
 
   // ---------- Construction ----------
@@ -156,6 +168,7 @@ export class Game {
   moveItem(from: number, to: number): MoveResult {
     const cells = this.s.cells;
     if (!this.inBounds(from) || !this.inBounds(to) || from === to) return 'noop';
+    if (this.lockAt(to)) return 'noop';
     const a = cells[from] as Cell;
     const b = cells[to] as Cell;
     if (a.kind === 'empty') return 'noop';
@@ -303,7 +316,43 @@ export class Game {
       this.emitEnergy(now);
       for (const level of leveled) this.bus.emit('LevelUp', { level });
       this.unlockLocations();
+      this.unlockCellsForLevel();
     }
+  }
+
+  // ---------- Locked cells ----------
+  /** The lock on a cell, or null when the cell is open. */
+  lockAt(index: number): LockedCellDef | null {
+    const col = index % this.cols;
+    const row = Math.floor(index / this.cols);
+    const lock = this.content.config.board.lockedCells?.find(
+      (l) => l.cell[0] === col && l.cell[1] === row,
+    );
+    return lock && !this.s.unlockedCells.includes(cellId(col, row)) ? lock : null;
+  }
+
+  /** Opens a locked cell early, for coins. `id` is "col_row". */
+  unlockCell(id: string): UnlockResult {
+    const lock = this.content.config.board.lockedCells?.find((l) => cellId(...l.cell) === id);
+    if (!lock || this.s.unlockedCells.includes(id)) return 'not_locked';
+    if (this.s.coins < lock.coinCost) return 'not_enough_coins';
+    this.addCoins(-lock.coinCost);
+    this.markUnlocked(id);
+    this.bus.emit('CellUnlocked', { cellId: id });
+    return 'ok';
+  }
+
+  private unlockCellsForLevel(): void {
+    for (const lock of this.content.config.board.lockedCells ?? []) {
+      const id = cellId(...lock.cell);
+      if (lock.unlockLevel > this.s.level || this.s.unlockedCells.includes(id)) continue;
+      this.markUnlocked(id);
+      this.bus.emit('CellUnlocked', { cellId: id });
+    }
+  }
+
+  private markUnlocked(id: string): void {
+    if (!this.s.unlockedCells.includes(id)) this.s.unlockedCells.push(id);
   }
 
   // ---------- Map ----------
@@ -505,7 +554,7 @@ export class Game {
     let best: number | null = null;
     let bestD = Infinity;
     this.s.cells.forEach((c, i) => {
-      if (c.kind !== 'empty') return;
+      if (c.kind !== 'empty' || this.lockAt(i)) return;
       const dx = (i % cols) - ox;
       const dy = Math.floor(i / cols) - oy;
       const d = dx * dx + dy * dy;

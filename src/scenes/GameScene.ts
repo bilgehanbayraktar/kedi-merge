@@ -5,6 +5,9 @@ import { cellAt, cellCenter, computeBoard, dropCell, type Board } from '../rende
 import type { EntityView } from '../render/EntityView';
 import { ItemRenderer } from '../render/ItemRenderer';
 import { COLORS, ENTITY_SIZE } from '../render/theme';
+import { confirmPopup } from '../render/ui/Popup';
+import { makeText } from '../render/ui/text';
+import { cellId } from '../core/game';
 import { getContext, type AppContext } from './context';
 
 /** Pointer travel (game px) after which a press becomes a drag instead of a tap. */
@@ -32,6 +35,9 @@ export class GameScene extends Phaser.Scene {
   private board!: Board;
   private hinted: EntityView[] = [];
   private press: Press | null = null;
+  /** Cover drawn over each still locked cell, by cell index. */
+  private locks = new Map<number, Phaser.GameObjects.Container>();
+  private lockPress: { pointerId: number; index: number } | null = null;
 
   constructor() {
     super('Game');
@@ -48,6 +54,8 @@ export class GameScene extends Phaser.Scene {
       this.board.cell,
     );
     this.drawBoard();
+    this.locks.clear();
+    this.drawLocks();
     this.highlight = this.add.graphics().setDepth(DEPTH.selection);
     this.needed = this.add.graphics().setDepth(DEPTH.needed);
     this.ctx.game.cells.forEach((cell) => this.addView(cell));
@@ -105,6 +113,11 @@ export class GameScene extends Phaser.Scene {
     const index = cellAt(p.x, p.y, this.board);
     if (index === null) return;
     const cell = cells[index];
+    if (this.ctx.game.lockAt(index)) {
+      this.ctx.selection.set(null);
+      this.lockPress = { pointerId: p.id, index };
+      return;
+    }
     if (!cell || cell.kind === 'empty') {
       this.ctx.selection.set(null);
       return;
@@ -129,6 +142,13 @@ export class GameScene extends Phaser.Scene {
   }
 
   private onUp(p: Phaser.Input.Pointer): void {
+    const lock = this.lockPress;
+    if (lock && p.id === lock.pointerId) {
+      this.lockPress = null;
+      if (cellAt(p.x, p.y, this.board) === lock.index && !this.ctx.ui.blocked)
+        void this.offerUnlock(lock.index);
+      return;
+    }
     const press = this.press;
     if (!press || p.id !== press.pointerId) return;
     this.press = null;
@@ -153,6 +173,60 @@ export class GameScene extends Phaser.Scene {
     const home = cellCenter(from, this.board);
     if (to === from) void this.animator.move(view, home);
     else void this.animator.invalidDrop(view, home);
+  }
+
+  private drawLocks(): void {
+    const size = this.board.cell - 4;
+    for (let i = 0; i < this.board.cols * this.board.rows; i++) {
+      const lock = this.ctx.game.lockAt(i);
+      if (!lock) continue;
+      const { x, y } = cellCenter(i, this.board);
+      const g = this.add.graphics();
+      g.fillStyle(0x9c7c8a, 0.75).fillRoundedRect(-size / 2, -size / 2, size, size, 16);
+      // Padlock
+      g.lineStyle(6, 0xffffff, 1).beginPath();
+      g.arc(0, -18, 11, Math.PI, 0).strokePath();
+      g.lineBetween(-11, -18, -11, -8).lineBetween(11, -18, 11, -8);
+      g.fillStyle(0xffffff, 1).fillRoundedRect(-18, -12, 36, 26, 6);
+      const level = makeText(this, 0, size / 2 - 20, `Sv ${lock.unlockLevel}`, {
+        fontSize: '22px',
+        fontStyle: 'bold',
+        color: '#ffffff',
+      }).setOrigin(0.5);
+      this.locks.set(i, this.add.container(x, y, [g, level]).setDepth(DEPTH.tiles));
+    }
+  }
+
+  private async offerUnlock(index: number): Promise<void> {
+    const { game, ui, toast } = this.ctx;
+    const lock = game.lockAt(index);
+    if (!lock) return;
+    if (game.coins < lock.coinCost) {
+      toast(`Seviye ${lock.unlockLevel}'de açılır ya da ${lock.coinCost} coin`);
+      return;
+    }
+    const ok = await confirmPopup(this.scene.get('Shell'), ui, {
+      title: 'Hücre açılsın mı?',
+      message: `${lock.coinCost} coin ile hemen aç. Seviye ${lock.unlockLevel} olunca kendiliğinden de açılır.`,
+      yes: 'Aç',
+    });
+    if (ok) game.unlockCell(cellId(...lock.cell));
+  }
+
+  /** The cover of a newly opened cell grows and fades away. */
+  private openCell(id: string): void {
+    for (const [index, cover] of this.locks) {
+      if (cellId(index % this.board.cols, Math.floor(index / this.board.cols)) !== id) continue;
+      this.locks.delete(index);
+      this.tweens.add({
+        targets: cover,
+        alpha: 0,
+        scale: 1.35,
+        duration: this.ctx.config.animator.durations.unlock,
+        ease: 'Cubic.easeOut',
+        onComplete: () => cover.destroy(),
+      });
+    }
   }
 
   /** Leaving the tab mid-drag puts the item back. */
@@ -218,6 +292,7 @@ export class GameScene extends Phaser.Scene {
       'OrderCompleted',
     ] as const)
       bus.on(name, dirty);
+    bus.on('CellUnlocked', ({ cellId: id }) => this.openCell(id));
     bus.on('ItemMoved', ({ cell, to }) => {
       if (cell.kind === 'empty') return;
       const view = this.views.get(cell.id);

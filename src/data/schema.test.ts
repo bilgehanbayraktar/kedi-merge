@@ -154,3 +154,35 @@ describe('map.json checks', () => {
     expect(p.join('\n')).toMatch(/map\.json tasks: duplicate id/);
   });
 });
+
+describe('locked cells', () => {
+  const on = () => {
+    const raw = fresh();
+    any(raw.config).features.lockedCells = true;
+    return validateContent(raw).content.config.board.lockedCells ?? [];
+  };
+
+  it('locks ten cells of the top rows, pricier the later they open', () => {
+    const locks = on();
+    expect(locks).toHaveLength(10);
+    for (const l of locks) expect(l.cell[1]).toBeLessThan(3);
+    const byLevel = [...locks].sort((a, b) => a.unlockLevel - b.unlockLevel);
+    for (let i = 1; i < byLevel.length; i++)
+      expect(byLevel[i]!.coinCost).toBeGreaterThanOrEqual(byLevel[i - 1]!.coinCost);
+  });
+
+  it('hides the locks from the game while the feature is off', () => {
+    const raw = fresh();
+    any(raw.config).features.lockedCells = false;
+    expect(validateContent(raw).content.config.board.lockedCells).toEqual([]);
+  });
+
+  it('rejects locks outside the board or on the start layout', () => {
+    const p = problems((r) => {
+      any(r.config).board.lockedCells[0].cell = [9, 0];
+      any(r.config).board.lockedCells[1].cell = [1, 1];
+    });
+    expect(p.join('\n')).toMatch(/outside the board/);
+    expect(p.join('\n')).toMatch(/used by the start layout/);
+  });
+});

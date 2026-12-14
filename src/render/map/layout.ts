@@ -35,5 +35,10 @@ export function contains(r: Rect, x: number, y: number): boolean {
 
 /** Tap area of a map node, whose position is the bottom centre of its base. */
 export function nodeRect(node: { x: number; y: number }): Rect {
-  return { x: node.x - NODE_SIZE / 2, y: node.y - NODE_SIZE, width: NODE_SIZE, height: NODE_SIZE + 44 };
+  return {
+    x: node.x - NODE_SIZE / 2,
+    y: node.y - NODE_SIZE,
+    width: NODE_SIZE,
+    height: NODE_SIZE + 44,
+  };
 }

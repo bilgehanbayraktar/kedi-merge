@@ -485,3 +485,57 @@ describe('infrastructure', () => {
     expect(game.getEnergy(0)).toBe(10);
   });
 });
+
+describe('locked cells', () => {
+  // 3x3 board; the middle of the bottom row opens at level 2, the corner at level 3.
+  const content = () => {
+    const c = testContent();
+    c.config.board.lockedCells = [
+      { cell: [1, 2], unlockLevel: 2, coinCost: 30 },
+      { cell: [2, 2], unlockLevel: 3, coinCost: 70 },
+    ];
+    return c;
+  };
+
+  it('refuses drops and spawns on a locked cell', () => {
+    const { game } = makeGame(content());
+    for (let i = 0; i < 9; i++) game.addItem('a', 1);
+    // 9 cells - generator - 2 locks
+    expect(game.cells.filter((c) => c.kind === 'item')).toHaveLength(6);
+    expect(game.tapGenerator(0, 0)).toBe('board_full');
+    const item = game.cells.findIndex((c) => c.kind === 'item');
+    expect(game.moveItem(item, 7)).toBe('noop');
+    expect(game.cells[7]).toEqual({ kind: 'empty' });
+  });
+
+  it('opens by itself at its level and announces it', () => {
+    const { game, rec } = makeGame(content());
+    game.addXp(20, 0);
+    expect(game.lockAt(7)).toBeNull();
+    expect(game.lockAt(8)).not.toBeNull();
+    expect(rec.count('CellUnlocked')).toBe(1);
+    game.addXp(30, 0);
+    expect(game.lockAt(8)).toBeNull();
+    expect(rec.count('CellUnlocked')).toBe(2);
+  });
+
+  it('can be bought early, once, with enough coins', () => {
+    const { game, rec } = makeGame(content());
+    expect(game.unlockCell('1_2')).toBe('not_enough_coins');
+    game.addCoins(40);
+    expect(game.unlockCell('1_2')).toBe('ok');
+    expect(game.coins).toBe(10);
+    expect(game.lockAt(7)).toBeNull();
+    expect(game.unlockCell('1_2')).toBe('not_locked');
+    expect(game.unlockCell('0_0')).toBe('not_locked');
+    expect(rec.count('CellUnlocked')).toBe(1);
+  });
+
+  it('leaves an occupied cell of an older save open', () => {
+    const before = makeGame();
+    for (let i = 0; i < 9; i++) before.game.addItem('a', 1);
+    const loaded = Game.fromState(content(), mulberry32(1), new EventBus(), before.game.snapshot());
+    expect(loaded.lockAt(7)).toBeNull();
+    expect(loaded.lockAt(8)).toBeNull();
+  });
+});

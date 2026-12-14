@@ -101,8 +101,18 @@ export interface StartLayout {
   items: { chainId: string; level: number; col: number; row: number }[];
 }
 
+export interface LockedCellDef {
+  /** [col, row] */
+  cell: [number, number];
+  /** Opens by itself at this player level. */
+  unlockLevel: number;
+  /** Price for opening it earlier. */
+  coinCost: number;
+}
+
 export interface CoreConfig {
-  board: { cols: number; rows: number };
+  /** `lockedCells` is empty when the feature is off. */
+  board: { cols: number; rows: number; lockedCells?: LockedCellDef[] };
   energy: { max: number; regenSeconds: number };
   /** xpThresholds[i] = total XP needed to reach level i+2. */
   xpThresholds: number[];
