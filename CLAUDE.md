@@ -75,6 +75,11 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 - `GameScene`'de `setGlobalTopOnly(false)` gerekli: yoksa HUD butonunun üstünde bırakılan sürükleme tahtaya ulaşmaz.
 - Item (128px), üretici (128px, `--fill 1.0`) ve UI ikonu (64px: coin, energy, xp) sprite'ları hazır; karakter portreleri (128px: ipek, bilgehan, domino; `--fill 1.0 --colors 48`) hazır. Ekrandaki siparişlerde karakter tekrar etmez; eski kayıttaki karakterleri `fitCharacters` dönüştürür.
 
+## Harita (M13)
+
+- `src/data/map.json`: `locations` (unlockLevel, node, reward) ve `tasks` (costStars, costCoins, decorId, slot). `src/core/map.ts` `MapProgress` salt okur; değişiklik `game.completeTask(id, now)` ile. Lokasyon seviye atlayınca açılır; yeni/yüklenen oyunda sessizce eşitlenir.
+- `src/data/mapEconomy.test.ts` gerçek core'da sipariş oynatıp lokasyon başına sipariş/coin/enerji tahminini raporlar; maliyet değiştirirken bunu geçir.
+
 ## Sekmeler ve kabuk (M11)
 
 - Sahne sırası (sonraki üstte): `Boot`, `Game`, `UI`, `Shop`, (`Map`), `Shell`. `ShellScene` her sekmede açık: HUD, tab bar, toast, **tüm popup'lar**, enerji `tick`'i. Sekme geçişi sahneleri sleep/wake eder (`src/render/nav.ts`; kapalı özelliğin sekmesi yoktur).

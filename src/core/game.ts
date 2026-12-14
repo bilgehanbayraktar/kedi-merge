@@ -1,4 +1,5 @@
 import { EventBus } from './eventBus';
+import { MapProgress, type TaskResult } from './map';
 import { pickWeighted, randInt, type Rng } from './rng';
 import type {
   Cell,
@@ -38,6 +39,8 @@ export class Game {
   private s: GameState;
   private chains = new Map<string, ChainDef>();
   private generators = new Map<string, GeneratorDef>();
+  /** Read-only questions about locations and tasks. */
+  readonly map: MapProgress;
 
   constructor(
     readonly content: GameContent,
@@ -48,6 +51,9 @@ export class Game {
     for (const c of content.chains) this.chains.set(c.id, c);
     for (const g of content.generators) this.generators.set(g.id, g);
     this.s = state;
+    this.map = new MapProgress(content.map, () => this.s);
+    // A new or loaded game already has what its level opens; nothing to announce.
+    for (const loc of this.map.pendingUnlocks()) this.s.unlockedLocations.push(loc.id);
   }
 
   // ---------- Construction ----------
@@ -296,6 +302,37 @@ export class Game {
       }
       this.emitEnergy(now);
       for (const level of leveled) this.bus.emit('LevelUp', { level });
+      this.unlockLocations();
+    }
+  }
+
+  // ---------- Map ----------
+  /** Spends stars and coins on a task; finishing a location pays its reward. */
+  completeTask(taskId: string, now: number): TaskResult {
+    const status = this.map.taskStatus(taskId);
+    const task = this.map.task(taskId);
+    if (status !== 'ok' || !task) return status;
+    this.s.completedTasks.push(task.id);
+    this.addStars(-task.costStars);
+    this.addCoins(-task.costCoins);
+    this.bus.emit('TaskCompleted', {
+      taskId,
+      locationId: task.locationId,
+      decorId: task.decorId,
+    });
+    const location = this.map.location(task.locationId);
+    if (location && this.map.isComplete(location.id)) {
+      this.bus.emit('LocationCompleted', { locationId: location.id });
+      this.addCoins(location.reward.coins);
+      if (location.reward.energy > 0) this.addEnergy(location.reward.energy, now);
+    }
+    return 'ok';
+  }
+
+  private unlockLocations(): void {
+    for (const loc of this.map.pendingUnlocks()) {
+      this.s.unlockedLocations.push(loc.id);
+      this.bus.emit('LocationUnlocked', { locationId: loc.id });
     }
   }
 

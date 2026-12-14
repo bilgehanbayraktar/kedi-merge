@@ -51,6 +51,36 @@ export const shopSchema = z.array(
   }),
 );
 
+const point = z.object({ x: z.number(), y: z.number() });
+const count = z.number().int().nonnegative();
+
+export const mapSchema = z.object({
+  locations: z
+    .array(
+      z.object({
+        id,
+        name: z.string().min(1),
+        unlockLevel: posInt,
+        node: point,
+        reward: z.object({ coins: count, energy: count }),
+      }),
+    )
+    .min(1),
+  tasks: z
+    .array(
+      z.object({
+        id,
+        locationId: id,
+        name: z.string().min(1),
+        costStars: posInt,
+        costCoins: count,
+        decorId: id,
+        slot: point,
+      }),
+    )
+    .min(1),
+});
+
 export const configSchema = z.object({
   board: z.object({ cols: posInt, rows: posInt }),
   energy: z.object({ max: posInt, regenSeconds: posInt }),
@@ -96,6 +126,7 @@ export interface RawContent {
   generators: unknown;
   orders: unknown;
   shop: unknown;
+  map: unknown;
   config: unknown;
 }
 
@@ -127,8 +158,10 @@ export function validateContent(raw: RawContent): GameData {
   const generators = parse('generators.json', generatorsSchema, raw.generators, problems);
   const orders = parse('orders.json', ordersSchema, raw.orders, problems);
   const shop = parse('shop.json', shopSchema, raw.shop, problems);
+  const map = parse('map.json', mapSchema, raw.map, problems);
   const config = parse('config.json', configSchema, raw.config, problems);
-  if (!chains || !generators || !orders || !shop || !config) throw new ContentError(problems);
+  if (!chains || !generators || !orders || !shop || !map || !config)
+    throw new ContentError(problems);
 
   const dup = (file: string, ids: string[]) => {
     for (const x of new Set(ids.filter((v, i) => ids.indexOf(v) !== i)))
@@ -195,6 +228,30 @@ export function validateContent(raw: RawContent): GameData {
   if (config.xpThresholds.some((t, i, a) => i > 0 && t <= (a[i - 1] as number)))
     problems.push('config.json: xpThresholds must be strictly increasing');
 
+  dup(
+    'map.json locations',
+    map.locations.map((l) => l.id),
+  );
+  dup(
+    'map.json tasks',
+    map.tasks.map((t) => t.id),
+  );
+  const maxPlayerLevel = config.xpThresholds.length + 1;
+  if (!map.locations.some((l) => l.unlockLevel === 1))
+    problems.push('map.json: locations needs one with unlockLevel 1');
+  map.locations.forEach((l, i) => {
+    if (l.unlockLevel > maxPlayerLevel)
+      problems.push(
+        `map.json: locations[${i}].unlockLevel: ${l.unlockLevel} is above the highest player level ${maxPlayerLevel}`,
+      );
+    if (!map.tasks.some((t) => t.locationId === l.id))
+      problems.push(`map.json: locations[${i}]: "${l.id}" has no tasks`);
+  });
+  map.tasks.forEach((t, i) => {
+    if (!map.locations.some((l) => l.id === t.locationId))
+      problems.push(`map.json: tasks[${i}].locationId: unknown location "${t.locationId}"`);
+  });
+
   const generatorIds = new Set(generators.map((g) => g.id));
   const taken = new Set<number>();
   const resolve = (value: number, size: number) => (value < 0 ? size + value : value);
@@ -234,7 +291,7 @@ export function validateContent(raw: RawContent): GameData {
 
   if (problems.length) throw new ContentError(problems);
   return {
-    content: { chains, generators, orders, shop, config },
+    content: { chains, generators, orders, shop, map, config },
     config,
   };
 }

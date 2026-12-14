@@ -4,6 +4,16 @@ import { Game } from './game';
 import { mulberry32 } from './rng';
 import type { GameContent } from './types';
 
+const task = (id: string, locationId: string, costStars: number, costCoins: number) => ({
+  id,
+  locationId,
+  name: id,
+  costStars,
+  costCoins,
+  decorId: id,
+  slot: { x: 0, y: 0 },
+});
+
 /** Small content set for tests (independent from src/data). */
 export function testContent(overrides: Partial<GameContent> = {}): GameContent {
   return {
@@ -43,6 +53,25 @@ export function testContent(overrides: Partial<GameContent> = {}): GameContent {
       ],
     },
     shop: [{ id: 'energy50', name: '+50', cost: 100, effect: { type: 'energy', amount: 50 } }],
+    map: {
+      locations: [
+        {
+          id: 'home',
+          name: 'Home',
+          unlockLevel: 1,
+          node: { x: 0, y: 0 },
+          reward: { coins: 50, energy: 5 },
+        },
+        {
+          id: 'cafe',
+          name: 'Cafe',
+          unlockLevel: 2,
+          node: { x: 0, y: 0 },
+          reward: { coins: 0, energy: 0 },
+        },
+      ],
+      tasks: [task('sofa', 'home', 2, 10), task('lamp', 'home', 3, 0), task('table', 'cafe', 1, 5)],
+    },
     config: {
       board: { cols: 3, rows: 3 },
       energy: { max: 10, regenSeconds: 120 },

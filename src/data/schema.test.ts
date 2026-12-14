@@ -128,3 +128,29 @@ describe('validation errors', () => {
     expect(p[0]).toMatch(/^orders\.json/);
   });
 });
+
+describe('map.json checks', () => {
+  it('has the four locations with five tasks each', () => {
+    const { map } = loadGameData().content;
+    expect(map.locations.map((l) => l.id)).toEqual(['ev', 'kafe', 'bar', 'balkon']);
+    for (const l of map.locations) {
+      const tasks = map.tasks.filter((t) => t.locationId === l.id);
+      expect(tasks).toHaveLength(5);
+      for (const t of tasks) {
+        expect(t.id.startsWith(`${l.id}_`)).toBe(true);
+        expect(t.decorId).toBe(t.id);
+      }
+    }
+  });
+
+  it('reports broken references and unreachable locations', () => {
+    const p = problems((r) => {
+      any(r.map).tasks[0].locationId = 'uzay';
+      any(r.map).locations[3].unlockLevel = 99;
+      any(r.map).tasks[1].id = any(r.map).tasks[2].id;
+    });
+    expect(p.join('\n')).toMatch(/unknown location "uzay"/);
+    expect(p.join('\n')).toMatch(/above the highest player level/);
+    expect(p.join('\n')).toMatch(/map\.json tasks: duplicate id/);
+  });
+});

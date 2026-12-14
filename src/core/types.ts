@@ -67,6 +67,35 @@ export interface ShopItemDef {
   effect: ShopEffect;
 }
 
+export interface Point {
+  x: number;
+  y: number;
+}
+export interface LocationDef {
+  id: string;
+  name: string;
+  /** Player level that opens the location. */
+  unlockLevel: number;
+  /** Position of its node on the map screen. */
+  node: Point;
+  /** Paid once, when the last task is done. */
+  reward: { coins: number; energy: number };
+}
+export interface TaskDef {
+  id: string;
+  locationId: string;
+  name: string;
+  costStars: number;
+  costCoins: number;
+  decorId: string;
+  /** Where the decor stands in the location's background. */
+  slot: Point;
+}
+export interface MapDef {
+  locations: LocationDef[];
+  tasks: TaskDef[];
+}
+
 export interface StartLayout {
   generators: { generatorId: string; col: number; row: number }[];
   items: { chainId: string; level: number; col: number; row: number }[];
@@ -87,6 +116,7 @@ export interface GameContent {
   generators: GeneratorDef[];
   orders: OrderRules;
   shop: ShopItemDef[];
+  map: MapDef;
   config: CoreConfig;
 }
 
