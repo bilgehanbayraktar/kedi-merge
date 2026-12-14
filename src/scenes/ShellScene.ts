@@ -215,6 +215,8 @@ export class ShellScene extends AppScene {
   }
 
   private openDebug(): void {
+    // Checked here too, so the panel and its code are left out of production builds.
+    if (!import.meta.env.DEV) return;
     const { game, ui, save, now } = this.ctx;
     openDebugPanel({
       game,
@@ -245,7 +247,7 @@ export class ShellScene extends AppScene {
       exportSave: () => this.exportSave(),
       importSave: () => this.importSave(),
       resetSave: () => void this.resetSave(),
-      openDebug: () => this.openDebug(),
+      openDebug: import.meta.env.DEV ? () => this.openDebug() : null,
       showFinal: game.finalUnlocked && config.features.finalScreen ? () => this.showFinal() : null,
     });
   }

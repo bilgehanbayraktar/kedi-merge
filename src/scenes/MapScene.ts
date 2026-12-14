@@ -89,6 +89,7 @@ export class MapScene extends AppScene {
 
   /** Dev only: drag nodes and slots into place and copy their coordinates. */
   private addEditor(): void {
+    if (!import.meta.env.DEV) return;
     const { game, ui } = this.ctx;
     const editor = createPositionEditor(
       () => {

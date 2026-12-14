@@ -134,6 +134,9 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 ## Güvenlik
 
 - `noindex` meta + `public/robots.txt`. Tüm depolama anahtarları `kedi-merge:` önekli (testle korunur).
+- CSP yalnızca üretim derlemesine eklenir (`vite.config.ts`): dış kaynak, inline script (tema betiği hash ile hariç) ve `eval` yasak; yeni bir dış kaynak eklenirse politikayı güncelle. zod `jitless`.
+- Debug paneli ve konum aracı yalnızca dev modda; üretim paketine girmez.
+- Action'lar commit SHA'sına sabit; Dependabot güncelleme PR'ı açar.
 - İçe aktarılan kayıt: boyut sınırı, zod doğrulaması, yeniden kodlanıp yazılır. `innerHTML`/`eval` ESLint ile yasak.
 - `.gitignore`: `.env*`, anahtarlar ve `jpg/jpeg/heic` (yalnızca `tools/sheets`, `tools/backgrounds` izinli). Workflow izinleri iş bazında.
 

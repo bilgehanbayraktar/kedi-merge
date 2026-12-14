@@ -25,8 +25,8 @@ export interface SettingsActions {
   resetSave: () => void;
   /** Present once the final is unlocked. */
   showFinal: (() => void) | null;
-  /** Hidden gesture: the title tapped five times. */
-  openDebug: () => void;
+  /** Development only; hidden gesture: the title tapped five times. */
+  openDebug: (() => void) | null;
 }
 
 export function settingsPopup(scene: Phaser.Scene, ui: UiState, actions: SettingsActions): void {
@@ -54,7 +54,7 @@ export function settingsPopup(scene: Phaser.Scene, ui: UiState, actions: Setting
     title: 'Ayarlar',
     height: 220 + THEME_ROW + rows.length * row,
     onTitleTap: () => {
-      if (++taps < 5) return;
+      if (!actions.openDebug || ++taps < 5) return;
       box.close();
       actions.openDebug();
     },

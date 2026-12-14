@@ -1,3 +1,4 @@
+import '../../data/zodSetup';
 import { z } from 'zod';
 import type { GameContent, GameState } from '../../core/types';
 import { fitBoard, type BoardSize } from './fitBoard';
