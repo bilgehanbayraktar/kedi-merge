@@ -18,6 +18,7 @@ export function taskPopup(
   game: Game,
   task: TaskDef,
   buy: () => void,
+  warn: (message: string) => void,
 ): void {
   const box = openModal(scene, ui, { title: task.name, height: 560 });
   box.root.add(drawDecor(scene, assets, task, box.cx, box.top + 250, true));
@@ -60,7 +61,7 @@ export function taskPopup(
       box.close();
       buy();
     },
-    { fill: COLORS.ready },
+    { fill: COLORS.ready, onDisabled: () => warn(`${missing.join(' ve ')} daha gerekiyor!`) },
   ).setEnabled(missing.length === 0);
   box.root.add([cancel, confirm]);
 }

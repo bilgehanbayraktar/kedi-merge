@@ -4,6 +4,8 @@ import { RADIUS } from './Panel';
 import { makeText } from './text';
 
 export interface ButtonOptions {
+  /** A tap on the disabled button, to say why it is disabled. */
+  onDisabled?: () => void;
   fill?: number;
   textColor?: string;
   fontSize?: number;
@@ -44,19 +46,21 @@ export class Button extends Phaser.GameObjects.Container {
     this.setSize(w, h);
     this.setInteractive({ useHandCursor: true });
     this.on('pointerdown', () => {
-      if (!this.enabled) return;
+      if (!this.enabled && !opts.onDisabled) return;
       this.pressed = true;
-      this.setScale(0.95);
+      if (this.enabled) this.setScale(0.95);
     });
     this.on('pointerout', () => {
       this.pressed = false;
       this.setScale(1);
     });
     this.on('pointerup', () => {
-      const clicked = this.pressed && this.enabled;
+      const pressed = this.pressed;
       this.pressed = false;
       this.setScale(1);
-      if (clicked) this.onClick();
+      if (!pressed) return;
+      if (this.enabled) this.onClick();
+      else opts.onDisabled?.();
     });
     this.redraw();
     scene.add.existing(this);

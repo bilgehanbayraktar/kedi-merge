@@ -113,6 +113,7 @@ try {
   start();
 } catch (e) {
   // Content errors are readable; show them on screen while developing.
+  document.getElementById('splash')?.remove();
   const root = document.getElementById('game');
   if (root) {
     const message = import.meta.env.DEV ? String(e) : 'Oyun açılamadı.';

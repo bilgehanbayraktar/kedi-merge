@@ -17,10 +17,13 @@ export class Toast {
       fontSize: '28px',
       fontStyle: 'bold',
       color: COLORS.textLight,
+      align: 'center',
+      wordWrap: { width: GAME_WIDTH - 100 },
     }).setOrigin(0.5);
     const bg = this.scene.add.graphics();
     const w = text.width + 48;
-    bg.fillStyle(COLORS.toastBg, 0.92).fillRoundedRect(-w / 2, -30, w, 60, 30);
+    const h = Math.max(60, text.height + 24);
+    bg.fillStyle(COLORS.toastBg, 0.92).fillRoundedRect(-w / 2, -h / 2, w, h, 30);
     const box = this.scene.add.container(GAME_WIDTH / 2, Y, [bg, text]).setDepth(1100);
     this.current = box;
     this.scene.tweens.add({

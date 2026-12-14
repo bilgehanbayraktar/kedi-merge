@@ -22,6 +22,7 @@
           choice === 'dark' ||
           (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
         if (!dark) return;
+        document.documentElement.dataset.theme = 'dark';
         document.documentElement.style.setProperty('--bg', '#261820');
         document.querySelector('meta[name="theme-color"]').setAttribute('content', '#261820');
       })();
@@ -54,10 +55,93 @@
         width: 100%;
         height: 100%;
       }
+      /* Loading screen: plain HTML, so it is there before the game's code. */
+      #splash {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 18px;
+        background: var(--bg, #fde7ef);
+        color: #5a3a46;
+        font:
+          bold 18px -apple-system,
+          system-ui,
+          sans-serif;
+        transition: opacity 0.35s;
+      }
+      #splash.done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #splash img {
+        width: 192px;
+        height: 192px;
+        image-rendering: pixelated;
+      }
+      #splash h1 {
+        margin: 0;
+        font-size: 34px;
+      }
+      #splash .bar {
+        width: min(260px, 70vw);
+        height: 18px;
+        border: 3px solid #e8a9bf;
+        border-radius: 12px;
+        background: #fff;
+        overflow: hidden;
+      }
+      #splash .fill {
+        height: 100%;
+        width: 100%;
+        background: #e86a92;
+        transform-origin: left;
+        transform: scaleX(0);
+        /* Pretend progress: quick, a pause, on again; the game finishes the last bit. */
+        animation: loading 2.2s ease-out forwards;
+      }
+      #splash.ready .fill {
+        animation: none;
+        transform: scaleX(1);
+        transition: transform 0.25s;
+      }
+      @keyframes loading {
+        0% {
+          transform: scaleX(0);
+        }
+        30% {
+          transform: scaleX(0.45);
+        }
+        55% {
+          transform: scaleX(0.55);
+        }
+        100% {
+          transform: scaleX(0.92);
+        }
+      }
+      html[data-theme='dark'] #splash {
+        color: #f6e8ed;
+      }
+      html[data-theme='dark'] #splash .bar {
+        border-color: #74465c;
+        background: #3a2531;
+      }
+      html[data-theme='dark'] #splash .fill {
+        background: #ac4269;
+      }
     </style>
   </head>
   <body>
     <div id="game"></div>
+    <div id="splash" role="status">
+      <img src="%BASE_URL%sprites/characters/ipek.png" alt="" />
+      <h1>Kedi Merge</h1>
+      <div class="bar"><div class="fill"></div></div>
+      <div>Yükleniyor...</div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

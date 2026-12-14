@@ -27,6 +27,7 @@ export class OrderCards {
     private items: ItemRenderer,
     private onDeliver: (orderId: number) => void,
     private showStars = false,
+    private warn: (message: string) => void = () => {},
   ) {}
 
   refresh(): void {
@@ -39,6 +40,15 @@ export class OrderCards {
     this.cards = states.map((s, i) =>
       this.build(s.order, s.have, MARGIN + i * (width + GAP), width),
     );
+  }
+
+  private missingNames(order: Order, have: number[]): string[] {
+    return order.requirements
+      .filter((_, i) => !have[i])
+      .map(
+        (req) =>
+          this.game.content.chains.find((c) => c.id === req.chainId)?.levels[req.level - 1] ?? '?',
+      );
   }
 
   /** Per requirement: is there a board item (not already counted) that satisfies it? */
@@ -117,7 +127,11 @@ export class OrderCards {
       46,
       'Teslim Et',
       () => this.onDeliver(order.id),
-      { fontSize: 24, fill: COLORS.ready },
+      {
+        fontSize: 24,
+        fill: COLORS.ready,
+        onDisabled: () => this.warn(`Eksik: ${this.missingNames(order, have).join(', ')}`),
+      },
     ).setEnabled(ready);
     card.add(button);
     return card;

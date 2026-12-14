@@ -150,11 +150,19 @@ export class MapScene extends AppScene {
   }
 
   private choose(task: TaskDef): void {
-    const { game, assets, ui, now } = this.ctx;
-    taskPopup(this.scene.get('Shell'), ui, assets, game, task, () => {
-      this.freshTask = task.id;
-      game.completeTask(task.id, now());
-    });
+    const { game, assets, ui, now, toast } = this.ctx;
+    taskPopup(
+      this.scene.get('Shell'),
+      ui,
+      assets,
+      game,
+      task,
+      () => {
+        this.freshTask = task.id;
+        game.completeTask(task.id, now());
+      },
+      toast,
+    );
   }
 
   private onDown(p: Phaser.Input.Pointer): void {

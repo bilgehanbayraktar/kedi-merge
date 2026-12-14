@@ -131,6 +131,11 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 - Sürüm 3 (Faz 5): `stars`, `completedTasks`, `unlockedLocations`, `unlockedCells` ("col_row"), `shopState`, siparişte `rewardStars`.
 - `GameState` veya `Settings` değişirse: `SAVE_VERSION`'ı artır, `migrations.ts`'e adım ve test ekle.
 
+## Yükleme ekranı ve uyarılar
+
+- Yükleme ekranı `index.html`'de düz HTML (`#splash`, İpek portresi, sahte dolan bar); `BootScene` yükleme bitince `hideSplash()` çağırır (en az 2,2 sn görünür).
+- Kapalı düğmeye dokununca neden kapalı olduğu toast ile söylenir (`Button` → `onDisabled`). Yeni kapalı düğmeye de ekle.
+
 ## Güvenlik
 
 - Final mesajı ekranı kapalı (`features.finalScreen: false`); açmak için `true`. Final koşulu core'da çalışmaya devam eder.

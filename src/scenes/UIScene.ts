@@ -74,6 +74,7 @@ export class UIScene extends AppScene {
         game.deliverOrder(id, now());
       },
       this.ctx.config.features.map === true,
+      (message) => this.ctx.toast(message),
     );
     const dirty = () => {
       this.ordersDirty = true;

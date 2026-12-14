@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { AssetLoader } from '../assets/AssetLoader';
+import { hideSplash } from '../platform/splash';
 import { getContext } from './context';
 
 export class BootScene extends Phaser.Scene {
@@ -10,6 +11,7 @@ export class BootScene extends Phaser.Scene {
     void AssetLoader.load(this).then((assets) => {
       getContext(this).assets = assets;
       this.scene.start('Game');
+      hideSplash();
     });
   }
 }

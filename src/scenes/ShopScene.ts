@@ -125,7 +125,16 @@ export class ShopScene extends AppScene {
     new Button(this, MARGIN + width - 106, middle, 176, 70, label, () => this.buy(item), {
       fontSize: 24,
       fill: item.type === 'dailyGift' ? COLORS.ready : COLORS.accent,
+      onDisabled: () => this.ctx.toast(this.whyNot(item, status)),
     }).setEnabled(!disabled);
+  }
+
+  private whyNot(item: ShopItemDef, status: PurchaseResult): string {
+    const { game, now } = this.ctx;
+    if (status === 'level_locked') return `Seviye ${item.requiresLevel} olunca açılır`;
+    if (status === 'not_ready')
+      return `Hediye ${formatWait(game.giftWaitMs(item.id, now()))} sonra hazır`;
+    return MESSAGE[status] ?? 'Şu an alınamıyor';
   }
 
   private describe(item: ShopItemDef): string {
