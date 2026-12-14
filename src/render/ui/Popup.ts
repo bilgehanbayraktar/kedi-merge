@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH } from '../theme';
+import { COLORS, GAME_WIDTH, LAYOUT } from '../theme';
+import type { AssetRegistry } from '../../assets/registry';
 import { Button } from './Button';
+import { makeIcon } from './icon';
 import { Panel } from './Panel';
 import type { UiState } from './UiState';
 import { makeText } from './text';
@@ -26,10 +28,10 @@ export function openModal(
   const { height } = opts;
   const root = scene.add.container(0, 0).setDepth(1000);
   const blocker = scene.add
-    .rectangle(0, 0, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.45)
+    .rectangle(0, 0, GAME_WIDTH, LAYOUT.gameHeight, 0x000000, 0.45)
     .setOrigin(0)
     .setInteractive();
-  const top = (GAME_HEIGHT - height) / 2;
+  const top = (LAYOUT.gameHeight - height) / 2;
   const panel = new Panel(scene, (GAME_WIDTH - width) / 2, top, width, height, { radius: 28 });
   const cx = GAME_WIDTH / 2;
   const title = makeText(scene, cx, top + 52, opts.title, {
@@ -38,10 +40,21 @@ export function openModal(
   }).setOrigin(0.5);
   if (opts.onTitleTap) title.setInteractive().on('pointerup', opts.onTitleTap);
   root.add([blocker, panel, title]);
+  if (ui.popupMs > 0) {
+    root.setAlpha(0).setY(28);
+    scene.tweens.add({
+      targets: root,
+      alpha: 1,
+      y: 0,
+      duration: ui.popupMs,
+      ease: 'Back.easeOut',
+    });
+  }
   let open = true;
   const close = () => {
     if (!open) return;
     open = false;
+    scene.tweens.killTweensOf(root);
     root.destroy();
     ui.closeModal();
   };
@@ -92,4 +105,35 @@ export function confirmPopup(
     const yes = new Button(scene, box.cx + 125, y, 215, 74, opts.yes ?? 'Tamam', () => done(true));
     box.root.add([no, yes]);
   });
+}
+
+export interface CelebrationOptions {
+  title: string;
+  message: string;
+  /** `ui:*` icon name shown large above the message. */
+  icon: string;
+  button?: string;
+}
+
+/** Reward, level-up and unlock popups. */
+export function celebrationPopup(
+  scene: Phaser.Scene,
+  ui: UiState,
+  assets: AssetRegistry,
+  opts: CelebrationOptions,
+): void {
+  const box = openModal(scene, ui, { title: opts.title, height: 420 });
+  box.root.add(makeIcon(scene, assets, opts.icon, box.cx, box.top + 160, 120));
+  popupText(scene, box, 262, opts.message);
+  box.root.add(
+    new Button(
+      scene,
+      box.cx,
+      box.top + box.height - 66,
+      260,
+      74,
+      opts.button ?? 'Harika!',
+      box.close,
+    ),
+  );
 }

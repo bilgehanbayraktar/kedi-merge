@@ -5,6 +5,7 @@ import type { Game } from '../core/game';
 import type { FullConfig } from '../data/schema';
 import type { AudioService } from '../audio/AudioService';
 import type { SaveSession } from '../platform/save/session';
+import type { Nav } from '../render/nav';
 import type { UiState } from '../render/ui/UiState';
 
 /** Which board entity (item or generator) is selected. Shared by the board and the HUD. */
@@ -30,6 +31,9 @@ export interface AppContext {
   bus: EventBus;
   config: FullConfig;
   ui: UiState;
+  nav: Nav;
+  /** Short on-screen message. Filled by ShellScene. */
+  toast: (message: string) => void;
   selection: Selection;
   save: SaveSession;
   audio: AudioService;

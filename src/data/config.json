@@ -21,7 +21,14 @@
       { "chainId": "iqos", "level": 1, "col": 4, "row": 3 }
     ]
   },
-  "features": { "shop": true, "finalScreen": true, "city": false, "dailyReward": false },
+  "features": {
+    "shop": true,
+    "finalScreen": true,
+    "map": false,
+    "shopV2": false,
+    "lockedCells": false,
+    "dailyReward": false
+  },
   "animator": {
     "type": "basic",
     "durations": {
@@ -34,7 +41,8 @@
       "invalid": 240,
       "press": 100,
       "shake": 110,
-      "breathe": 1300
+      "breathe": 1300,
+      "popup": 160
     }
   },
   "hintText": "Aynı iki şeyi üst üste sürükle!",

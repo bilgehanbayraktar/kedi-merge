@@ -34,7 +34,7 @@ Katmanlar tek yönlüdür: `core` hiçbir şeye bağımlı değil; diğerleri co
 - **JSON şemaları:** açılışta doğrulanır (zod); dev modda net hata mesajı.
 - **Kayıt:** localStorage, `saveVersion`. Yeni kayıt alanı = `src/platform/save/migrations.ts`'e migrasyon. 500 ms debounce + `visibilitychange`'de anında kayıt. Bozuk kayıtta `save_backup`, o da bozuksa sıfırdan.
 - **Feature flag'ler:** `config.json` → `features` (`shop`, `finalScreen`, `city`, `dailyReward`...).
-- Phaser: `pixelArt: true`, `roundPixels: true`, 720x1280, `Scale.FIT`.
+- Phaser: `pixelArt: true`, `roundPixels: true`, 720×(1280–1560), `Scale.FIT`.
 - `prefers-reduced-motion` açıksa animasyonlar kısalır.
 
 ## Faz 5 çalışma şekli
@@ -71,9 +71,15 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 ## Render ve sahneler (Milestone 4)
 
 - `main.ts` `AppContext`'i (`src/scenes/context.ts`: game, bus, config, animator, ui, selection, assets) kurar; sahneler `getContext(this)` ile okur.
-- `GameScene` tahtayı çizer, sürükle/dokun girdisini core çağrısına çevirir, görselleri yalnızca domain event'leriyle günceller. `UIScene` HUD ve popup'lar (şimdilik bilgi çubuğu + "Sat").
+- `GameScene` tahtayı çizer, sürükle/dokun girdisini core çağrısına çevirir, görselleri yalnızca domain event'leriyle günceller. `UIScene` sipariş kartları ve bilgi çubuğu + "Sat".
 - `GameScene`'de `setGlobalTopOnly(false)` gerekli: yoksa HUD butonunun üstünde bırakılan sürükleme tahtaya ulaşmaz.
 - Item (128px), üretici (128px, `--fill 1.0`) ve UI ikonu (64px: coin, energy, xp) sprite'ları hazır; karakter portreleri (128px: ipek, bilgehan, domino; `--fill 1.0 --colors 48`) hazır. Ekrandaki siparişlerde karakter tekrar etmez; eski kayıttaki karakterleri `fitCharacters` dönüştürür.
+
+## Sekmeler ve kabuk (M11)
+
+- Sahne sırası (sonraki üstte): `Boot`, `Game`, `UI`, `Shop`, (`Map`), `Shell`. `ShellScene` her sekmede açık: HUD, tab bar, toast, **tüm popup'lar**, enerji `tick`'i. Sekme geçişi sahneleri sleep/wake eder (`src/render/nav.ts`; kapalı özelliğin sekmesi yoktur).
+- Popup'lar her zaman Shell sahnesinde açılır; alttaki buton sahneleri `UiState.onChange` ile girişi kapatır (`setGlobalTopOnly(false)` yüzünden gerekli). Kısa mesaj: `ctx.toast()`.
+- Tuval genişliği 720, yüksekliği açılışta cihaza göre 1280–1560 (`gameHeightFor`, `LAYOUT`). Ana ekrandaki iPhone'da 6×7 hücre 116 px kalır; 1280'de 105 px.
 
 ## Kayıt (Milestone 7)
 
@@ -82,7 +88,7 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 
 ## Tahta boyutu
 
-- `config.json` → `board` (varsayılan 6×7; 5×6 de denenebilir). Hücre boyutu `computeBoard` ile hesaplanır (6×7: 116, 5×6: 139 oyun px). Çizim 96px tasarım boyutunda yapılıp hücreye ölçeklenir.
+- `config.json` → `board` (varsayılan 6×7; 5×6 de denenebilir). Hücre boyutu `computeBoard` ile hesaplanır (yüksek tuvalde 6×7: 116 oyun px). Çizim 96px tasarım boyutunda yapılıp hücreye ölçeklenir.
 - `start` içinde negatif `row`/`col` sondan sayar (-1 = son satır); `validateContent` mutlak konuma çevirir.
 - Kayıt sürüm 2 tahta boyutunu da tutar; boyut değişirse `fitBoard` taşır, sığmayan en düşük seviyeli item'lar satılır.
 

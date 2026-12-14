@@ -79,6 +79,7 @@ export const configSchema = z.object({
       press: posInt,
       shake: posInt,
       breathe: posInt,
+      popup: posInt,
     }),
   }),
   hintText: z.string(),

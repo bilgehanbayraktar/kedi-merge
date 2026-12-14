@@ -10,11 +10,14 @@ import { registerServiceWorker } from './platform/pwa';
 import { SaveSession } from './platform/save/session';
 import { SaveStore } from './platform/save/store';
 import { DEFAULT_SETTINGS } from './platform/save/types';
-import { COLORS, GAME_HEIGHT, GAME_WIDTH } from './render/theme';
+import { availableTabs, Nav } from './render/nav';
+import { COLORS, GAME_WIDTH, gameHeightFor, LAYOUT, setGameHeight } from './render/theme';
 import { UiState } from './render/ui/UiState';
 import { BootScene } from './scenes/BootScene';
 import { Selection, setContext } from './scenes/context';
 import { GameScene } from './scenes/GameScene';
+import { ShellScene } from './scenes/ShellScene';
+import { ShopScene } from './scenes/ShopScene';
 import { UIScene } from './scenes/UIScene';
 
 function start(): void {
@@ -40,16 +43,22 @@ function start(): void {
   });
   window.addEventListener('pagehide', () => save.flush());
 
+  // Fixed once: the canvas takes the shape of the screen it starts on.
+  const root = document.getElementById('game');
+  setGameHeight(gameHeightFor(root?.clientWidth ?? 0, root?.clientHeight ?? 0));
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   const phaser = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     width: GAME_WIDTH,
-    height: GAME_HEIGHT,
+    height: LAYOUT.gameHeight,
     backgroundColor: COLORS.bg,
     pixelArt: true,
     roundPixels: true,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-    scene: [BootScene, GameScene, UIScene],
+    // Later entries draw on top.
+    scene: [BootScene, GameScene, UIScene, ShopScene, ShellScene],
   });
   setContext(phaser, {
     game,
@@ -57,7 +66,9 @@ function start(): void {
     audio,
     bus,
     config,
-    ui: new UiState(),
+    ui: new UiState(reducedMotion ? 0 : config.animator.durations.popup),
+    nav: new Nav(availableTabs(config.features)),
+    toast: () => {},
     selection: new Selection(),
     now: () => Date.now(),
     assets: new AssetRegistry(),

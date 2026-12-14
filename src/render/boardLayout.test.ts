@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cellAt, cellCenter, computeBoard, dropCell } from './boardLayout';
-import { LAYOUT } from './theme';
+import { gameHeightFor, LAYOUT, setGameHeight } from './theme';
 
 const SIZES = [
   [6, 7],
@@ -10,9 +10,24 @@ const SIZES = [
 
 describe('board layout', () => {
   it('fills the width or the height, whichever binds', () => {
+    expect(computeBoard(6, 7).cell).toBe(105);
+    expect(computeBoard(5, 6).cell).toBe(122);
+    expect(computeBoard(7, 9).cell).toBe(81);
+  });
+
+  it('gives a tall phone the full-size cells back', () => {
+    const height = gameHeightFor(390, 763); // installed iPhone, safe areas removed
+    expect(height).toBe(1409);
+    setGameHeight(height);
     expect(computeBoard(6, 7).cell).toBe(116);
-    expect(computeBoard(5, 6).cell).toBe(139);
-    expect(computeBoard(7, 9).cell).toBe(92);
+    expect(LAYOUT.tabY + 96).toBe(height);
+    setGameHeight(1280);
+  });
+
+  it('clamps the canvas height', () => {
+    expect(gameHeightFor(1440, 900)).toBe(1280);
+    expect(gameHeightFor(320, 900)).toBe(1560);
+    expect(gameHeightFor(0, 0)).toBe(1280);
   });
 
   it.each(SIZES)('%ix%i stays inside its area', (cols, rows) => {

@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { COLORS } from '../theme';
+import { COLORS, darken } from '../theme';
+import { RADIUS } from './Panel';
 import { makeText } from './text';
 
 export interface ButtonOptions {
@@ -73,8 +74,12 @@ export class Button extends Phaser.GameObjects.Container {
   }
 
   private redraw(): void {
+    const { boxW: w, boxH: h } = this;
+    const fill = this.enabled ? this.fill : COLORS.disabled;
+    const r = Math.min(RADIUS, h / 2);
     this.bg.clear();
-    this.bg.fillStyle(this.enabled ? this.fill : COLORS.disabled, 1);
-    this.bg.fillRoundedRect(-this.boxW / 2, -this.boxH / 2, this.boxW, this.boxH, 16);
+    // A darker lip under the face makes it read as pressable.
+    this.bg.fillStyle(darken(fill, 0.8), 1).fillRoundedRect(-w / 2, -h / 2 + 5, w, h, r);
+    this.bg.fillStyle(fill, 1).fillRoundedRect(-w / 2, -h / 2, w, h, r);
   }
 }

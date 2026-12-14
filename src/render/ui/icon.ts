@@ -6,6 +6,13 @@ const FALLBACK: Record<string, { color: number; letter: string }> = {
   coin: { color: 0xf2b632, letter: 'C' },
   energy: { color: 0x4fb3ff, letter: 'E' },
   xp: { color: 0xe86a92, letter: 'X' },
+  star: { color: 0xf7b32b, letter: '★' },
+  key: { color: 0xb08968, letter: 'K' },
+  gift: { color: 0x9b72cf, letter: '♥' },
+  tab_oyun: { color: 0x5bb97a, letter: '▦' },
+  tab_harita: { color: 0x4f9dd9, letter: '⚑' },
+  energy_pack_s: { color: 0x4fb3ff, letter: 'E' },
+  energy_pack_l: { color: 0x2f7fd6, letter: 'E+' },
 };
 
 /** UI icon sprite, or a simple coloured disc with a letter. Both fill a `size` box. */

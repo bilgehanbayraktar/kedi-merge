@@ -69,14 +69,9 @@ export class GameScene extends Phaser.Scene {
           void this.animator.levelUp(view).then(() => this.animator.idle(view));
     });
 
+    this.events.on('sleep', () => this.cancelDrag());
     this.scene.launch('UI');
-
-    this.time.addEvent({ delay: 1000, loop: true, callback: () => this.tick() });
-    const onVisible = () => {
-      if (!document.hidden) this.tick();
-    };
-    document.addEventListener('visibilitychange', onVisible);
-    this.events.once('shutdown', () => document.removeEventListener('visibilitychange', onVisible));
+    this.scene.launch('Shell');
   }
 
   override update(): void {
@@ -101,10 +96,6 @@ export class GameScene extends Phaser.Scene {
       this.needed.fillStyle(COLORS.ready, 0.3);
       this.needed.fillRoundedRect(x - size / 2, y - size / 2, size, size, 14);
     }
-  }
-
-  private tick(): void {
-    this.ctx.game.tick(this.ctx.now());
   }
 
   // ---------- Input ----------
@@ -162,6 +153,22 @@ export class GameScene extends Phaser.Scene {
     const home = cellCenter(from, this.board);
     if (to === from) void this.animator.move(view, home);
     else void this.animator.invalidDrop(view, home);
+  }
+
+  /** Leaving the tab mid-drag puts the item back. */
+  private cancelDrag(): void {
+    const press = this.press;
+    this.press = null;
+    if (!press?.dragging) return;
+    this.clearHints();
+    const view = this.views.get(press.entityId);
+    const from = this.indexOf(press.entityId);
+    if (!view || from === null) return;
+    this.animator.putDown(view);
+    view.setDepth(DEPTH.entity);
+    if (view.kind === 'generator') this.animator.idle(view);
+    const home = cellCenter(from, this.board);
+    view.setPosition(home.x, home.y);
   }
 
   /** Lights up every item the dragged one could merge with. */
