@@ -30,7 +30,7 @@ Katmanlar tek yönlüdür: `core` hiçbir şeye bağımlı değil; diğerleri co
 - **Event'ler:** Core durum değişikliklerini tipli domain event olarak yayınlar. Tüm isim ve payload tipleri yalnızca `src/core/events.ts` içinde. Yeni özellik = yeni abone; core değişmez.
 - **Core animasyonu beklemez.** Durum anında güncellenir, animasyon sadece görseldir.
 - **Asset registry:** anahtarlar `item:kedi:3`, `generator:kahve_makinesi`, `ui:coin`, `char:sevgilim`. Sprite yoksa placeholder; ikisi aynı boyut/hizayı kullanır.
-- **Sprite dosyaları:** `public/sprites/items/{zincirId}_{seviye}.png`, `generators/{id}.png`, `ui/{isim}.png`, `characters/{id}.png`. 128x128 (karakter 256x256), şeffaf, pixel art. `npm run sprites:manifest` manifesti üretir. Eksik dosya hata vermez.
+- **Sprite dosyaları:** `public/sprites/items/{zincirId}_{seviye}.png`, `generators/{id}.png`, `ui/{isim}.png`, `characters/{id}.png`. 128x128 (karakter dahil), şeffaf, pixel art. `npm run sprites:manifest` manifesti üretir. Eksik dosya hata vermez.
 - **JSON şemaları:** açılışta doğrulanır (zod); dev modda net hata mesajı.
 - **Kayıt:** localStorage, `saveVersion`. Yeni kayıt alanı = `src/platform/save/migrations.ts`'e migrasyon. 500 ms debounce + `visibilitychange`'de anında kayıt. Bozuk kayıtta `save_backup`, o da bozuksa sıfırdan.
 - **Feature flag'ler:** `config.json` → `features` (`shop`, `finalScreen`, `city`, `dailyReward`...).
@@ -64,7 +64,7 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 - `main.ts` `AppContext`'i (`src/scenes/context.ts`: game, bus, config, animator, ui, selection, assets) kurar; sahneler `getContext(this)` ile okur.
 - `GameScene` tahtayı çizer, sürükle/dokun girdisini core çağrısına çevirir, görselleri yalnızca domain event'leriyle günceller. `UIScene` HUD ve popup'lar (şimdilik bilgi çubuğu + "Sat").
 - `GameScene`'de `setGlobalTopOnly(false)` gerekli: yoksa HUD butonunun üstünde bırakılan sürükleme tahtaya ulaşmaz.
-- Item (128px), üretici (128px, `--fill 1.0`) ve UI ikonu (64px: coin, energy, xp) sprite'ları hazır; karakter sprite'ı henüz yok.
+- Item (128px), üretici (128px, `--fill 1.0`) ve UI ikonu (64px: coin, energy, xp) sprite'ları hazır; karakter portreleri (128px: ipek, bilgehan, domino; `--fill 1.0 --colors 48`) hazır. Ekrandaki siparişlerde karakter tekrar etmez; eski kayıttaki karakterleri `fitCharacters` dönüştürür.
 
 ## Kayıt (Milestone 7)
 

@@ -359,8 +359,11 @@ export class Game {
     }
     const sum = (table: number[]) =>
       requirements.reduce((s, r) => s + (table[r.level - 1] ?? 0), 0);
-    const characterId =
-      rules.characters[randInt(this.rng, 0, rules.characters.length - 1)]?.id ?? '';
+    // Orders on screen come from different characters, as long as there are enough of them.
+    const taken = new Set(this.s.orders.map((o) => o.characterId));
+    const free = rules.characters.filter((c) => !taken.has(c.id));
+    const pool = free.length > 0 ? free : rules.characters;
+    const characterId = pool[randInt(this.rng, 0, pool.length - 1)]?.id ?? '';
     return {
       id: this.s.nextOrderId++,
       characterId,

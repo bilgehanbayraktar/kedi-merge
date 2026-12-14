@@ -3,9 +3,9 @@
   "minItems": 1,
   "maxItems": 3,
   "characters": [
-    { "id": "blg", "name": "Blg" },
-    { "id": "sevgilim", "name": "Sevgilim" },
-    { "id": "kedi", "name": "Kedi" }
+    { "id": "ipek", "name": "İpek" },
+    { "id": "bilgehan", "name": "Bilgehan" },
+    { "id": "domino", "name": "Domino" }
   ],
   "levelRules": [
     { "fromLevel": 1, "minItemLevel": 1, "maxItemLevel": 2 },

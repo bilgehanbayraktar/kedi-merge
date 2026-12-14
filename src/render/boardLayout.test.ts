@@ -12,7 +12,7 @@ describe('board layout', () => {
   it('fills the width or the height, whichever binds', () => {
     expect(computeBoard(6, 7).cell).toBe(116);
     expect(computeBoard(5, 6).cell).toBe(139);
-    expect(computeBoard(7, 9).cell).toBe(97);
+    expect(computeBoard(7, 9).cell).toBe(92);
   });
 
   it.each(SIZES)('%ix%i stays inside its area', (cols, rows) => {

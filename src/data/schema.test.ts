@@ -100,6 +100,10 @@ describe('validation errors', () => {
     }
   });
 
+  it('needs a different character for every order slot', () => {
+    expect(problems((r) => any(r.orders).characters.pop())[0]).toMatch(/at least 3/);
+  });
+
   it('rejects reward / sell tables shorter than the longest chain', () => {
     expect(problems((r) => any(r.orders).coinByLevel.pop())[0]).toMatch(/coinByLevel/);
     expect(problems((r) => any(r.config).sellValues.pop())[0]).toMatch(/sellValues/);

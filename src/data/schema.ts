@@ -164,6 +164,10 @@ export function validateContent(raw: RawContent): GameData {
     });
   });
 
+  if (orders.characters.length < orders.slots)
+    problems.push(
+      `orders.json: characters has ${orders.characters.length} entries, need at least ${orders.slots} (one per order slot)`,
+    );
   if (orders.minItems > orders.maxItems)
     problems.push('orders.json: minItems is greater than maxItems');
   const rules = orders.levelRules;

@@ -6,7 +6,7 @@ export const LAYOUT = {
   hudY: 16,
   ordersY: 102,
   /** The board gets everything between the order cards and the info bar. */
-  boardTop: 320,
+  boardTop: 358,
   boardBottom: 1194,
   boardMargin: 12,
   infoY: 1204,

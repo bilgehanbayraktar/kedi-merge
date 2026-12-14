@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { GameContent, GameState } from '../../core/types';
 import { fitBoard, type BoardSize } from './fitBoard';
+import { fitCharacters } from './fitCharacters';
 import { migrate } from './migrations';
 import { DEFAULT_SETTINGS, SAVE_VERSION, type SaveData, type Settings } from './types';
 
@@ -69,7 +70,7 @@ export function decodeSave(text: string, content: GameContent): SaveData {
   return {
     saveVersion: SAVE_VERSION,
     board: content.config.board,
-    state: fitBoard(saved, board, content),
+    state: fitCharacters(fitBoard(saved, board, content), content),
     settings: settingsSchema.parse(raw.settings ?? {}),
   };
 }

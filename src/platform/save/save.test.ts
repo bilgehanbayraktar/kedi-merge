@@ -103,6 +103,25 @@ describe('board resize', () => {
   });
 });
 
+describe('renamed order characters', () => {
+  it('gives old or repeated characters a free one and keeps the order itself', () => {
+    const { game } = newGame();
+    const state = game.snapshot();
+    const [a, b, c] = state.orders;
+    a!.characterId = 'sevgilim';
+    b!.characterId = 'domino';
+    c!.characterId = 'domino';
+    const loaded = decodeSave(
+      encodeSave(state, DEFAULT_SETTINGS, content.config.board),
+      content,
+    ).state;
+    expect(loaded.orders.map((o) => o.characterId)).toEqual(['ipek', 'domino', 'bilgehan']);
+    expect(loaded.orders.map((o) => o.requirements)).toEqual(
+      state.orders.map((o) => o.requirements),
+    );
+  });
+});
+
 describe('migrations', () => {
   it('runs every step in order up to the target', () => {
     const out = migrate(

@@ -58,7 +58,7 @@ olsun. Yeni bir özellik (ör. ses) eklemek = yeni bir abone yazmak.
   - `public/sprites/generators/{uretciId}.png`
   - `public/sprites/ui/{isim}.png`
   - `public/sprites/characters/{karakterId}.png`
-- Sprite özellikleri: 128x128 (item/üretici), 256x256 (karakter), şeffaf arka plan, pixel art.
+- Sprite özellikleri: 128x128 (item/üretici), 128x128 (karakter), şeffaf arka plan, pixel art.
   Phaser `pixelArt: true` ve `roundPixels: true` olsun, ölçeklemede bulanıklaşmasın.
 - Bir manifest (`public/sprites/manifest.json`) hangi sprite'ların var olduğunu listelesin.
   Bu manifesti otomatik üreten bir script ekle (`npm run sprites:manifest`).
@@ -131,7 +131,9 @@ Zincirler (seviye 1 → max):
 
 Üreticiler: Kedi Yatağı → kedi, Kahve Makinesi → latte, Buzdolabı → bira, Priz → iqos
 
-Sipariş karakterleri: "Blg", "Sevgilim", "Kedi" (isimler config'den değiştirilebilir).
+Sipariş karakterleri: "İpek", "Bilgehan", "Domino" (`orders.json`'da). Ekrandaki siparişlerde aynı
+karakter tekrar etmez (en az sipariş sayısı kadar karakter gerekir). Portreler
+`public/sprites/characters/{id}.png` (128x128); yoksa baş harfli placeholder.
 
 ## 6. Mekanikler (Faz 1)
 1. **Sürükle-bırak:**

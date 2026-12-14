@@ -5,14 +5,15 @@ import type { Order } from '../../core/types';
 import type { ItemRenderer } from '../ItemRenderer';
 import { COLORS, ENTITY_SIZE, GAME_WIDTH, LAYOUT } from '../theme';
 import { Button } from './Button';
-import { makeIcon } from './icon';
+import { makeIcon, makePortrait } from './icon';
 import { Panel } from './Panel';
 import { makeText } from './text';
 
 const MARGIN = 12;
 const GAP = 10;
-const HEIGHT = 208;
-const ICON = 66;
+const HEIGHT = 246;
+const ICON = 56;
+const PORTRAIT = 76;
 
 /** The open orders. Rebuilt only when what they show actually changes. */
 export class OrderCards {
@@ -65,20 +66,21 @@ export class OrderCards {
 
     const name =
       this.game.content.orders.characters.find((c) => c.id === order.characterId)?.name ?? '?';
+    card.add(makePortrait(scene, this.assets, order.characterId, name, cx, top + 44, PORTRAIT));
     card.add(
-      makeText(scene, cx, top + 24, name, { fontSize: '24px', fontStyle: 'bold' }).setOrigin(0.5),
+      makeText(scene, cx, top + 96, name, { fontSize: '22px', fontStyle: 'bold' }).setOrigin(0.5),
     );
 
     const step = Math.min(ICON + 6, (w - 12) / order.requirements.length);
     order.requirements.forEach((req, i) => {
       const ix = cx + (i - (order.requirements.length - 1) / 2) * step;
       const art = this.items.itemArt(req.chainId, req.level);
-      art.setPosition(ix, top + 78).setScale(ICON / ENTITY_SIZE);
+      art.setPosition(ix, top + 138).setScale(ICON / ENTITY_SIZE);
       card.add(art);
       if (have[i]) {
-        card.add(scene.add.circle(ix + 22, top + 104, 12, COLORS.ready));
+        card.add(scene.add.circle(ix + 22, top + 154, 12, COLORS.ready));
         card.add(
-          makeText(scene, ix + 22, top + 104, '✓', {
+          makeText(scene, ix + 22, top + 154, '✓', {
             fontSize: '18px',
             fontStyle: 'bold',
             color: '#ffffff',
@@ -88,9 +90,9 @@ export class OrderCards {
     });
 
     const reward = (icon: string, value: number, at: number) => {
-      card.add(makeIcon(scene, this.assets, icon, at, top + 134, 30));
+      card.add(makeIcon(scene, this.assets, icon, at, top + 180, 30));
       card.add(
-        makeText(scene, at + 20, top + 134, String(value), {
+        makeText(scene, at + 20, top + 180, String(value), {
           fontSize: '22px',
           fontStyle: 'bold',
         }).setOrigin(0, 0.5),
@@ -102,9 +104,9 @@ export class OrderCards {
     const button = new Button(
       scene,
       cx,
-      top + HEIGHT - 32,
+      top + HEIGHT - 28,
       w - 30,
-      48,
+      46,
       'Teslim Et',
       () => this.onDeliver(order.id),
       { fontSize: 24, fill: COLORS.ready },

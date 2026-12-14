@@ -288,6 +288,33 @@ describe('orders', () => {
   });
 });
 
+describe('order characters', () => {
+  const three = () => {
+    const content = testContent();
+    content.orders.characters.push({ id: 'z', name: 'Z' });
+    return content;
+  };
+  const names = (game: Game) => game.orders.map((o) => o.characterId).sort();
+
+  it('never shows the same character on two orders', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { game } = makeGame(three(), seed);
+      expect(names(game)).toEqual(['x', 'y', 'z']);
+      game.refreshOrders();
+      expect(names(game)).toEqual(['x', 'y', 'z']);
+      for (const r of game.orders[1]!.requirements) game.addItem(r.chainId, r.level);
+      expect(game.deliverOrder(game.orders[1]!.id, 1000)).toBe(true);
+      expect(names(game)).toEqual(['x', 'y', 'z']);
+    }
+  });
+
+  it('repeats only when there are fewer characters than slots', () => {
+    const { game } = makeGame(testContent(), 1);
+    expect(new Set(names(game))).toEqual(new Set(['x', 'y']));
+    expect(game.orders).toHaveLength(3);
+  });
+});
+
 describe('progression', () => {
   it('levels up, fills energy, emits LevelUp', () => {
     const { game, rec } = makeGame();
