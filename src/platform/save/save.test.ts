@@ -8,6 +8,7 @@ import { migrate } from './migrations';
 import { SaveSession, SAVE_DELAY_MS } from './session';
 import { KEYS, SaveStore, type KeyValue } from './store';
 import { DEFAULT_SETTINGS } from './types';
+import { THEME_KEY } from '../theme';
 
 const { content } = loadGameData();
 
@@ -248,5 +249,41 @@ describe('save session', () => {
     s.reset();
     vi.runAllTimers();
     expect(storage.data.size).toBe(0);
+  });
+});
+
+describe('hardening', () => {
+  it('keeps every storage key under the app prefix', () => {
+    for (const key of [...Object.values(KEYS), THEME_KEY])
+      expect(key.startsWith('kedi-merge:')).toBe(true);
+  });
+
+  it('stores an imported save without fields the schema does not know', () => {
+    const { game, text } = newGame();
+    const storage = memory();
+    const session = new SaveSession(
+      new SaveStore(storage, content),
+      content,
+      () => game.snapshot(),
+      DEFAULT_SETTINGS,
+      new EventBus(),
+    );
+    const tampered = JSON.parse(text()) as { state: Record<string, unknown> };
+    tampered.state.note = '<img src=x onerror=alert(1)>';
+    expect(session.importText(JSON.stringify(tampered))).toBe(true);
+    expect(storage.data.get(KEYS.save)).not.toContain('onerror');
+  });
+
+  it('refuses an absurdly large import', () => {
+    const { game, text } = newGame();
+    const storage = memory();
+    const session = new SaveSession(
+      new SaveStore(storage, content),
+      content,
+      () => game.snapshot(),
+      DEFAULT_SETTINGS,
+      new EventBus(),
+    );
+    expect(session.importText(text() + ' '.repeat(10) + 'x'.repeat(200_000))).toBe(false);
   });
 });

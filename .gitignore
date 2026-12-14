@@ -7,3 +7,20 @@ dev-dist
 tools/.venv
 tools/out
 __pycache__
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Raw photos stay out; only the generated art sheets are committed
+*.heic
+*.HEIC
+*.jpg
+*.JPG
+*.jpeg
+*.JPEG
+!tools/sheets/*.jpeg
+!tools/backgrounds/*.jpeg

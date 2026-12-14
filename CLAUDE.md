@@ -131,6 +131,12 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 - Sürüm 3 (Faz 5): `stars`, `completedTasks`, `unlockedLocations`, `unlockedCells` ("col_row"), `shopState`, siparişte `rewardStars`.
 - `GameState` veya `Settings` değişirse: `SAVE_VERSION`'ı artır, `migrations.ts`'e adım ve test ekle.
 
+## Güvenlik
+
+- `noindex` meta + `public/robots.txt`. Tüm depolama anahtarları `kedi-merge:` önekli (testle korunur).
+- İçe aktarılan kayıt: boyut sınırı, zod doğrulaması, yeniden kodlanıp yazılır. `innerHTML`/`eval` ESLint ile yasak.
+- `.gitignore`: `.env*`, anahtarlar ve `jpg/jpeg/heic` (yalnızca `tools/sheets`, `tools/backgrounds` izinli). Workflow izinleri iş bazında.
+
 ## Tahta boyutu
 
 - `config.json` → `board` (varsayılan 6×7; 5×6 de denenebilir). Hücre boyutu `computeBoard` ile hesaplanır (yüksek tuvalde 6×7: 116 oyun px). Çizim 96px tasarım boyutunda yapılıp hücreye ölçeklenir.

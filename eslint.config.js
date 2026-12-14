@@ -13,6 +13,21 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
+    // Text is never parsed as HTML: saves and other input are shown with textContent only.
+    files: ['src/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'MemberExpression[property.name=/^(innerHTML|outerHTML|insertAdjacentHTML)$/]',
+          message: 'Use textContent / DOM nodes; HTML strings are not allowed.',
+        },
+      ],
+      'no-eval': 'error',
+      'no-new-func': 'error',
+    },
+  },
+  {
     // core must stay pure: no Phaser, no DOM/browser access.
     files: ['src/core/**/*.ts'],
     languageOptions: { globals: {} },

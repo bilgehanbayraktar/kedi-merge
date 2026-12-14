@@ -3,8 +3,10 @@ import type { GameEventName } from '../../core/events';
 import type { GameContent, GameState } from '../../core/types';
 import { decodeSave, encodeSave } from './codec';
 import type { SaveStore } from './store';
-import type { Settings } from './types';
+import type { Settings, SaveData } from './types';
 
+/** A real save is a few kilobytes; anything far larger is not one. */
+const MAX_IMPORT_CHARS = 100_000;
 export const SAVE_DELAY_MS = 500;
 
 // A Record so that adding an event to events.ts fails to compile until it is listed here.
@@ -75,16 +77,23 @@ export class SaveSession {
     return encodeSave(this.getState(), this.current, this.content.config.board);
   }
 
-  /** Replaces the stored save. Returns false for unusable text. The caller reloads on success. */
+  /**
+   * Replaces the stored save. Returns false for unusable text. The caller reloads on success.
+   * The text comes from outside: only what passes the schema is stored, re-encoded, so unknown
+   * fields never reach storage.
+   */
   importText(text: string): boolean {
+    const input = text.trim();
+    if (input.length > MAX_IMPORT_CHARS) return false;
+    let data: SaveData;
     try {
-      decodeSave(text.trim(), this.content);
+      data = decodeSave(input, this.content);
     } catch {
       return false;
     }
     this.flush(); // the game being replaced ends up in the backup slot
     this.closed = true;
-    this.store.save(text.trim());
+    this.store.save(encodeSave(data.state, data.settings, data.board));
     return true;
   }
 
