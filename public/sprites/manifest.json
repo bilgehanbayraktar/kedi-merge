@@ -59,13 +59,32 @@
     "kafe"
   ],
   "decor": [
+    "balkon_hamak",
+    "balkon_isik",
+    "balkon_mangal",
+    "balkon_saksi",
+    "balkon_sandalye",
+    "bar_dart",
+    "bar_disko",
+    "bar_fici",
+    "bar_neon",
+    "bar_tabure",
     "ev_bitki",
     "ev_hali",
     "ev_koltuk",
     "ev_lamba",
-    "ev_sehpa"
+    "ev_sehpa",
+    "kafe_makine",
+    "kafe_masa",
+    "kafe_tabela",
+    "kafe_tezgah",
+    "kafe_vitrin"
   ],
   "backgrounds": [
-    "harita"
+    "balkon",
+    "bar",
+    "ev",
+    "harita",
+    "kafe"
   ]
 }
