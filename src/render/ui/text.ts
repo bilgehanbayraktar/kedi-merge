@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FONT } from '../theme';
+import { COLORS, FONT } from '../theme';
 
 /**
  * Text that stays smooth even with pixelArt:true (which would otherwise render text with nearest
@@ -12,7 +12,7 @@ export function makeText(
   text: string,
   style: Phaser.Types.GameObjects.Text.TextStyle = {},
 ): Phaser.GameObjects.Text {
-  const t = scene.add.text(x, y, text, { fontFamily: FONT, color: '#5a3a46', ...style });
+  const t = scene.add.text(x, y, text, { fontFamily: FONT, color: COLORS.text, ...style });
   t.setResolution(2);
   t.texture.setFilter(Phaser.Textures.FilterMode.LINEAR);
   return t;

@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP) bitti, canlıda. Şimdi Faz 5 (harita, görevler, mağaza v2): M11–M18**, spesifikasyon `SPEC_FAZ5.md`. M11–M16 tamam, sırada M16b (koyu mod) ve M17. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
+Durum: **Faz 1 (MVP) bitti, canlıda. Şimdi Faz 5 (harita, görevler, mağaza v2): M11–M18**, spesifikasyon `SPEC_FAZ5.md`. M11–M16 tamam, M16b (koyu mod) tamam, sırada M17. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
 
 Teknik spesifikasyon ve yol haritası: `SPEC.md` (MVP) ve `SPEC_FAZ5.md` (şu anki faz; çelişirse Faz 5 geçerli). Gerçek final mesajı ve fotoğrafı repoya yazılmaz, yalnızca GitHub secret'ında durur.
 
@@ -96,6 +96,12 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 
 - `shop.json`: `{id, name, tab, type, price, payload, requiresLevel}`; tipler `energy | itemPack | generator | cellUnlock | dailyGift`. `validateContent` kapalı özelliğin ürününü listeden çıkarır (`shopV2`, `lockedCells`, `dailyReward`). Fiyatlar onaylı, üçü de açık. Hiçbir enerji paketi temel paketten (2 coin/enerji) ucuz olmaz.
 - Core: `buyShopItem(id, now, choice?)`, `shopStatus`, `shopPrice` (hücre fiyatı `lockedCells`'ten), `giftWaitMs`, `nextLock`. Yeni event: `GeneratorPlaced`.
+
+## Tema (M16b)
+
+- Tüm renkler `src/render/palette.ts` (açık + koyu); kod `COLORS`, `shade()` (placeholder) ve `dimBackground()` kullanır, sabit renk yazılmaz. Sprite'lar boyanmaz; koyu temada arka planlara `config.theme.darkDim` (0.35) katmanı gelir.
+- Tercih `kedi-merge:theme` anahtarında (kayıttan bağımsız): `auto | light | dark`, `src/platform/theme.ts`. `index.html` aynı anahtarı oyundan önce okur.
+- Tema değişince sahneler durdurulup yeniden başlatılır. Bu yüzden sahneler `AppScene`'den türer: dış abonelikler `this.listen` / `this.own` / `this.onScene` ile yapılır, alanlar `create` içinde sıfırlanır.
 
 ## Sekmeler ve kabuk (M11)
 

@@ -23,7 +23,10 @@ export class Nav {
     this.current = tab;
     for (const l of this.listeners) l(tab);
   }
-  onChange(listener: (tab: Tab) => void): void {
+  onChange(listener: (tab: Tab) => void): () => void {
     this.listeners.push(listener);
+    return () => {
+      this.listeners = this.listeners.filter((l) => l !== listener);
+    };
   }
 }

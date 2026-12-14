@@ -38,7 +38,7 @@ export class TabBar {
         fontStyle: 'bold',
       }).setOrigin(0.5);
       const badge = scene.add.circle(cx + 30, top + 18, 11, COLORS.badge).setVisible(false);
-      badge.setStrokeStyle(3, 0xffffff);
+      badge.setStrokeStyle(3, COLORS.panel);
       this.badges.set(tab, badge);
       scene.add
         .zone(cx, top + TAB_HEIGHT / 2, this.width, TAB_HEIGHT)
@@ -57,7 +57,7 @@ export class TabBar {
     const x = this.width * this.nav.tabs.indexOf(this.nav.tab);
     this.highlight.clear();
     this.highlight
-      .fillStyle(COLORS.tileB, 1)
+      .fillStyle(COLORS.tabActive, 1)
       .fillRoundedRect(x + 10, LAYOUT.tabY + 6, this.width - 20, TAB_HEIGHT - 12, 22);
   }
 }

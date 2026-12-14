@@ -17,8 +17,16 @@ export class UiState {
     this.modals = Math.max(0, this.modals - 1);
     this.changed();
   }
-  onChange(listener: () => void): void {
+  onChange(listener: () => void): () => void {
     this.listeners.push(listener);
+    return () => {
+      this.listeners = this.listeners.filter((l) => l !== listener);
+    };
+  }
+  /** Forget open popups: their scene is about to be rebuilt. */
+  reset(): void {
+    this.modals = 0;
+    this.changed();
   }
   private changed(): void {
     for (const l of this.listeners) l();

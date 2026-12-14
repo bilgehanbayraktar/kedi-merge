@@ -153,6 +153,8 @@ export const configSchema = z.object({
       unlock: posInt,
     }),
   }),
+  /** How strongly the dark theme dims backgrounds and placeholders. */
+  theme: z.object({ darkDim: z.number().min(0).max(1) }),
   hintText: z.string(),
   finalMessage: z.string(),
   /** Optional photo shown on the final screen (path under public/). */

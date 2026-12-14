@@ -84,7 +84,7 @@ export class OrderCards {
           makeText(scene, ix + 22, top + 154, '✓', {
             fontSize: '18px',
             fontStyle: 'bold',
-            color: '#ffffff',
+            color: COLORS.textLight,
           }).setOrigin(0.5),
         );
       }

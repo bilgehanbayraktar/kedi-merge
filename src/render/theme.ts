@@ -1,3 +1,5 @@
+import { LIGHT, PALETTES, type Palette, type ThemeName } from './palette';
+
 export const GAME_WIDTH = 720;
 /** The canvas is at least this tall; taller phones get a taller canvas instead of letterboxing. */
 export const MIN_GAME_HEIGHT = 1280;
@@ -40,24 +42,23 @@ export function setGameHeight(height: number): void {
 /** Design size item and generator art is drawn at; scaled to the board's cell size. */
 export const ENTITY_SIZE = 96;
 
-export const COLORS = {
-  bg: 0xfde7ef,
-  boardBg: 0xf6cfdc,
-  tileA: 0xfff4f8,
-  tileB: 0xfbe3ec,
-  panel: 0xffffff,
-  panelStroke: 0xe8a9bf,
-  text: '#5a3a46',
-  textLight: '#ffffff',
-  accent: 0xe86a92,
-  accentDark: 0xc24d73,
-  select: 0xffc233,
-  ready: 0x5bb97a,
-  disabled: 0xcfc3c8,
-  shadow: 0x8a4a62,
-  star: 0xf7b32b,
-  badge: 0xe5484d,
-} as const;
+/** The active theme's colours. Scenes read them while drawing, so a redraw picks up a change. */
+export const COLORS: Palette = { ...LIGHT };
+
+/** How much the dark theme dims painted backgrounds and placeholder colours (0 in light). */
+let dim = 0;
+
+export function applyPalette(name: ThemeName, darkDim: number): void {
+  Object.assign(COLORS, PALETTES[name]);
+  dim = name === 'dark' ? darkDim : 0;
+}
+
+export const backgroundDim = () => dim;
+
+/** A content or placeholder colour as the active theme shows it. */
+export function shade(color: number): number {
+  return dim ? darken(color, 1 - dim) : color;
+}
 
 export const FONT = '-apple-system, "SF Pro Rounded", "Helvetica Neue", system-ui, sans-serif';
 

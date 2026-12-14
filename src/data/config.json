@@ -62,6 +62,7 @@
       "unlock": 400
     }
   },
+  "theme": { "darkDim": 0.35 },
   "hintText": "Aynı iki şeyi üst üste sürükle!",
   "finalMessage": "Tebrikler! Tüm zincirleri tamamladın."
 }

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_WIDTH } from '../theme';
+import { COLORS, GAME_WIDTH } from '../theme';
 import { makeText } from './text';
 
 const Y = 360;
@@ -16,11 +16,11 @@ export class Toast {
     const text = makeText(this.scene, 0, 0, message, {
       fontSize: '28px',
       fontStyle: 'bold',
-      color: '#ffffff',
+      color: COLORS.textLight,
     }).setOrigin(0.5);
     const bg = this.scene.add.graphics();
     const w = text.width + 48;
-    bg.fillStyle(0x3b2630, 0.9).fillRoundedRect(-w / 2, -30, w, 60, 30);
+    bg.fillStyle(COLORS.toastBg, 0.92).fillRoundedRect(-w / 2, -30, w, 60, 30);
     const box = this.scene.add.container(GAME_WIDTH / 2, Y, [bg, text]).setDepth(1100);
     this.current = box;
     this.scene.tweens.add({

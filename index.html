@@ -9,6 +9,21 @@
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#fde7ef" />
+    <script>
+      // Before anything paints: the chosen theme (or the device's), so there is no light flash.
+      (function () {
+        var choice = null;
+        try {
+          choice = localStorage.getItem('kedi-merge:theme');
+        } catch (e) {}
+        var dark =
+          choice === 'dark' ||
+          (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (!dark) return;
+        document.documentElement.style.setProperty('--bg', '#1b1d2b');
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1b1d2b');
+      })();
+    </script>
     <meta name="apple-mobile-web-app-title" content="Kedi Merge" />
     <link rel="icon" type="image/png" href="%BASE_URL%icons/icon-192.png" />
     <link rel="apple-touch-icon" href="%BASE_URL%icons/apple-touch-icon.png" />
@@ -16,12 +31,12 @@
     <style>
       html {
         height: 100%;
-        background: #fde7ef;
+        background: var(--bg, #fde7ef);
       }
       body {
         margin: 0;
         height: 100%;
-        background: #fde7ef;
+        background: var(--bg, #fde7ef);
         overflow: hidden;
         overscroll-behavior: none;
         touch-action: none;

@@ -3,7 +3,8 @@ import Phaser from 'phaser';
 import { assetKeys, type AssetRegistry } from '../../assets/registry';
 import type { Game } from '../../core/game';
 import type { LocationDef, TaskDef } from '../../core/types';
-import { COLORS, LAYOUT } from '../theme';
+import { COLORS, LAYOUT, shade } from '../theme';
+import { dimBackground } from './dim';
 import { Button } from '../ui/Button';
 import { makeIcon } from '../ui/icon';
 import { Panel } from '../ui/Panel';
@@ -38,11 +39,13 @@ export function drawLocation(
   const offset = Math.max(0, Math.round((LAYOUT.gameHeight - MAP_HEIGHT) / 2));
   const [wall, floor] = ROOMS[location.id] ?? [0xfbe4d0, 0xd9ab7e];
   const room = scene.add.graphics();
-  room.fillStyle(wall, 1).fillRect(0, 0, MAP_WIDTH, offset + 480);
-  room.fillStyle(floor, 1).fillRect(0, offset + 480, MAP_WIDTH, LAYOUT.gameHeight);
+  room.fillStyle(shade(wall), 1).fillRect(0, 0, MAP_WIDTH, offset + 480);
+  room.fillStyle(shade(floor), 1).fillRect(0, offset + 480, MAP_WIDTH, LAYOUT.gameHeight);
   const bg = assetKeys.bg(location.id);
-  if (assets.has(bg))
+  if (assets.has(bg)) {
     scene.add.image(0, offset, bg).setOrigin(0).setDisplaySize(MAP_WIDTH, MAP_HEIGHT);
+    dimBackground(scene, 0, offset);
+  }
 
   const tasks = game.map.tasksOf(location.id);
   const done = tasks.filter((t) => game.map.isDone(t.id)).length;
@@ -86,19 +89,19 @@ export function drawDecor(
   const key = assetKeys.decor(task.decorId);
   if (assets.has(key)) {
     const image = scene.add.image(0, 0, key).setDisplaySize(DECOR_SIZE, DECOR_SIZE);
-    if (!bought) image.setTintFill(0x5a3a46).setAlpha(0.3);
+    if (!bought) image.setTintFill(COLORS.silhouette).setAlpha(0.3);
     box.add(image);
     return box;
   }
   const g = scene.add.graphics();
-  g.fillStyle(bought ? COLORS.accent : 0x5a3a46, bought ? 1 : 0.25);
+  g.fillStyle(bought ? COLORS.accent : COLORS.silhouette, bought ? 1 : 0.25);
   g.fillRoundedRect(-60, -50, 120, 110, 24);
-  if (bought) g.lineStyle(6, 0xffffff, 1).strokeRoundedRect(-60, -50, 120, 110, 24);
+  if (bought) g.lineStyle(6, COLORS.paper, 1).strokeRoundedRect(-60, -50, 120, 110, 24);
   box.add(g);
   const text = makeText(scene, 0, 5, task.name, {
     fontSize: '22px',
     fontStyle: 'bold',
-    color: '#ffffff',
+    color: COLORS.textLight,
     align: 'center',
     wordWrap: { width: 110 },
   }).setOrigin(0.5);

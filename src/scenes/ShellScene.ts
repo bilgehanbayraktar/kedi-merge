@@ -1,6 +1,6 @@
-import Phaser from 'phaser';
 import { addDebugButton, openDebugPanel } from '../debug/panel';
 import { copyText, openTextDialog } from '../platform/textDialog';
+import type { ThemePreference } from '../platform/theme';
 import type { Tab } from '../render/nav';
 import { finalPopup } from '../render/ui/dialogs';
 import { Hud } from '../render/ui/Hud';
@@ -8,7 +8,7 @@ import { celebrationPopup, confirmPopup } from '../render/ui/Popup';
 import { settingsPopup } from '../render/ui/settings';
 import { TabBar } from '../render/ui/TabBar';
 import { Toast } from '../render/ui/Toast';
-import { getContext, type AppContext } from './context';
+import { AppScene } from './AppScene';
 
 const FINAL_IMAGE = 'final:image';
 
@@ -20,8 +20,7 @@ const TAB_SCENES: Record<Tab, readonly string[]> = {
 };
 
 /** Always on screen: top bar, tab bar, toasts and every popup. Also switches tabs. */
-export class ShellScene extends Phaser.Scene {
-  private ctx!: AppContext;
+export class ShellScene extends AppScene {
   private hud!: Hud;
   private toast!: Toast;
   private tabBar!: TabBar;
@@ -34,14 +33,20 @@ export class ShellScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.ctx = getContext(this);
     this.createHud();
     this.tabBar = new TabBar(this, this.ctx.assets, this.ctx.nav);
-    this.ctx.nav.onChange((tab) => this.show(tab));
+    this.own(this.ctx.nav.onChange((tab) => this.show(tab)));
+    this.badgesDirty = true;
     this.watchProgress();
     this.keepTime();
     this.watchGift();
-    if (import.meta.env.DEV) addDebugButton(() => this.openDebug());
+    if (import.meta.env.DEV) this.own(addDebugButton(() => this.openDebug()));
+    // Restarted (theme change): show the same tab and settings again.
+    if (this.ctx.nav.tab !== 'play') this.show(this.ctx.nav.tab);
+    if (this.ctx.reopenSettings) {
+      this.ctx.reopenSettings = false;
+      this.openSettings();
+    }
   }
 
   override update(): void {
@@ -66,7 +71,7 @@ export class ShellScene extends Phaser.Scene {
   }
 
   private createHud(): void {
-    const { game, bus, config, assets, now } = this.ctx;
+    const { game, config, assets, now } = this.ctx;
     this.hud = new Hud(
       this,
       assets,
@@ -79,12 +84,12 @@ export class ShellScene extends Phaser.Scene {
     this.toast = new Toast(this);
     this.ctx.toast = (message) => this.toast.show(message);
     const refresh = () => this.hud.refresh();
-    bus.on('CoinsChanged', refresh);
-    bus.on('StarsChanged', refresh);
-    bus.on('EnergyChanged', refresh);
-    bus.on('XpGained', refresh);
-    bus.on('LevelUp', refresh);
-    bus.on('SpawnFailed', ({ reason }) => {
+    this.listen('CoinsChanged', refresh);
+    this.listen('StarsChanged', refresh);
+    this.listen('EnergyChanged', refresh);
+    this.listen('XpGained', refresh);
+    this.listen('LevelUp', refresh);
+    this.listen('SpawnFailed', ({ reason }) => {
       this.toast.show(reason === 'no_energy' ? 'Enerjin bitti!' : 'Tahta dolu!');
     });
     // Keeps the countdown moving between regen events.
@@ -93,13 +98,13 @@ export class ShellScene extends Phaser.Scene {
 
   /** A dot on the shop tab while the daily gift waits. */
   private watchGift(): void {
-    const { game, now, bus } = this.ctx;
+    const { game, now } = this.ctx;
     const gift = game.content.shop.find((s) => s.type === 'dailyGift');
     if (!gift) return;
     const check = () => this.tabBar.setBadge('shop', game.shopStatus(gift.id, now()) === 'ok');
     check();
     this.time.addEvent({ delay: 1000, loop: true, callback: check });
-    bus.on('ShopPurchased', check);
+    this.listen('ShopPurchased', check);
   }
 
   /** Energy regen: ticks once a second on every tab, and right away when the app comes back. */
@@ -114,29 +119,31 @@ export class ShellScene extends Phaser.Scene {
   }
 
   private watchProgress(): void {
-    const { bus, config, game, save } = this.ctx;
-    if (config.finalImage) {
+    const { config, game, save } = this.ctx;
+    if (config.finalImage && !this.textures.exists(FINAL_IMAGE)) {
       this.load.image(FINAL_IMAGE, `${import.meta.env.BASE_URL}${config.finalImage}`);
       this.load.start();
     }
-    bus.on('LevelUp', ({ level }) => this.celebrate(`Seviye ${level}!`, 'Enerjin doldu.', 'xp'));
+    this.listen('LevelUp', ({ level }) =>
+      this.celebrate(`Seviye ${level}!`, 'Enerjin doldu.', 'xp'),
+    );
     const queueFinal = () => {
       if (config.features.finalScreen) this.queue.push(() => this.showFinal());
     };
-    bus.on('FinalUnlocked', queueFinal);
+    this.listen('FinalUnlocked', queueFinal);
     // Unlocked earlier but the page was closed before the player saw it.
     if (game.finalUnlocked && !save.settings.finalSeen) queueFinal();
     if (config.features.map) this.watchMap();
-    bus.on('CellUnlocked', () => this.toast.show('Tahtada yeni bir hücre açıldı!'));
+    this.listen('CellUnlocked', () => this.toast.show('Tahtada yeni bir hücre açıldı!'));
   }
 
   private watchMap(): void {
-    const { bus, game } = this.ctx;
-    bus.on('LocationUnlocked', ({ locationId }) => {
+    const { game } = this.ctx;
+    this.listen('LocationUnlocked', ({ locationId }) => {
       const name = game.map.location(locationId)?.name ?? locationId;
       this.celebrate('Yeni yer açıldı!', `${name} haritada seni bekliyor.`, 'key');
     });
-    bus.on('LocationCompleted', ({ locationId }) => {
+    this.listen('LocationCompleted', ({ locationId }) => {
       const location = game.map.location(locationId);
       if (!location) return;
       const { coins, energy } = location.reward;
@@ -157,7 +164,7 @@ export class ShellScene extends Phaser.Scene {
       'TaskCompleted',
       'LocationUnlocked',
     ] as const)
-      bus.on(name, badges);
+      this.listen(name, badges);
   }
 
   private celebrate(title: string, message: string, icon: string): void {
@@ -192,6 +199,8 @@ export class ShellScene extends Phaser.Scene {
     const { ui, save, audio, game, config } = this.ctx;
     if (ui.blocked) return;
     settingsPopup(this, ui, {
+      theme: this.ctx.theme.preference,
+      setTheme: (preference) => this.setTheme(preference),
       settings: () => save.settings,
       toggle: (key) => {
         const on = !save.settings[key];
@@ -205,6 +214,14 @@ export class ShellScene extends Phaser.Scene {
       openDebug: () => this.openDebug(),
       showFinal: game.finalUnlocked && config.features.finalScreen ? () => this.showFinal() : null,
     });
+  }
+
+  private setTheme(preference: ThemePreference): void {
+    // A visible change rebuilds the scenes; the popup comes back either way.
+    this.ctx.reopenSettings = true;
+    if (this.ctx.theme.set(preference)) return;
+    this.ctx.reopenSettings = false;
+    this.openSettings();
   }
 
   private exportSave(): void {

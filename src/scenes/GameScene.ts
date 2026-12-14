@@ -8,7 +8,7 @@ import { COLORS, ENTITY_SIZE } from '../render/theme';
 import { confirmPopup } from '../render/ui/Popup';
 import { makeText } from '../render/ui/text';
 import { cellId } from '../core/game';
-import { getContext, type AppContext } from './context';
+import { AppScene } from './AppScene';
 
 /** Pointer travel (game px) after which a press becomes a drag instead of a tap. */
 const DRAG_THRESHOLD = 12;
@@ -23,8 +23,7 @@ interface Press {
 }
 
 /** The board: renders core state, turns drags and taps into core calls. */
-export class GameScene extends Phaser.Scene {
-  private ctx!: AppContext;
+export class GameScene extends AppScene {
   private itemRenderer!: ItemRenderer;
   private views = new Map<number, EntityView>();
   private highlight!: Phaser.GameObjects.Graphics;
@@ -44,7 +43,6 @@ export class GameScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.ctx = getContext(this);
     this.board = computeBoard(this.ctx.game.cols, this.ctx.game.rows);
     this.animator = createAnimator(this, this.ctx.config.animator, this.board.cell / ENTITY_SIZE);
     this.itemRenderer = new ItemRenderer(
@@ -53,6 +51,13 @@ export class GameScene extends Phaser.Scene {
       this.ctx.assets,
       this.board.cell,
     );
+    // The instance is reused when the scene restarts.
+    this.views.clear();
+    this.hinted = [];
+    this.press = null;
+    this.lockPress = null;
+    this.neededDirty = true;
+    this.dimDirty = true;
     this.drawBoard();
     this.locks.clear();
     this.drawLocks();
@@ -67,17 +72,17 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointermove', this.onMove, this);
     this.input.on('pointerup', this.onUp, this);
     this.input.on('pointerupoutside', this.onUp, this);
-    this.ctx.selection.onChange(() => this.drawHighlight());
-    this.ctx.bus.on('EnergyChanged', () => {
+    this.own(this.ctx.selection.onChange(() => this.drawHighlight()));
+    this.listen('EnergyChanged', () => {
       this.dimDirty = true;
     });
-    this.ctx.bus.on('LevelUp', () => {
+    this.listen('LevelUp', () => {
       for (const view of this.views.values())
         if (view.kind === 'generator')
           void this.animator.levelUp(view).then(() => this.animator.idle(view));
     });
 
-    this.events.on('sleep', () => this.cancelDrag());
+    this.onScene('sleep', () => this.cancelDrag());
     this.scene.launch('UI');
     this.scene.launch('Shell');
   }
@@ -182,16 +187,16 @@ export class GameScene extends Phaser.Scene {
       if (!lock) continue;
       const { x, y } = cellCenter(i, this.board);
       const g = this.add.graphics();
-      g.fillStyle(0x9c7c8a, 0.75).fillRoundedRect(-size / 2, -size / 2, size, size, 16);
+      g.fillStyle(COLORS.lockCover, 0.8).fillRoundedRect(-size / 2, -size / 2, size, size, 16);
       // Padlock
-      g.lineStyle(6, 0xffffff, 1).beginPath();
+      g.lineStyle(6, COLORS.paper, 1).beginPath();
       g.arc(0, -18, 11, Math.PI, 0).strokePath();
       g.lineBetween(-11, -18, -11, -8).lineBetween(11, -18, 11, -8);
-      g.fillStyle(0xffffff, 1).fillRoundedRect(-18, -12, 36, 26, 6);
+      g.fillStyle(COLORS.paper, 1).fillRoundedRect(-18, -12, 36, 26, 6);
       const level = makeText(this, 0, size / 2 - 20, `Sv ${lock.unlockLevel}`, {
         fontSize: '22px',
         fontStyle: 'bold',
-        color: '#ffffff',
+        color: COLORS.textLight,
       }).setOrigin(0.5);
       this.locks.set(i, this.add.container(x, y, [g, level]).setDepth(DEPTH.tiles));
     }
@@ -278,7 +283,7 @@ export class GameScene extends Phaser.Scene {
 
   // ---------- Core events -> views ----------
   private subscribe(): void {
-    const { bus, selection } = this.ctx;
+    const { selection } = this.ctx;
     const dirty = () => {
       this.neededDirty = true;
     };
@@ -291,19 +296,19 @@ export class GameScene extends Phaser.Scene {
       'OrderCreated',
       'OrderCompleted',
     ] as const)
-      bus.on(name, dirty);
-    bus.on('CellUnlocked', ({ cellId: id }) => this.openCell(id));
-    bus.on('GeneratorPlaced', ({ cell }) => {
+      this.listen(name, dirty);
+    this.listen('CellUnlocked', ({ cellId: id }) => this.openCell(id));
+    this.listen('GeneratorPlaced', ({ cell }) => {
       this.addView(cell);
       this.dimDirty = true;
     });
-    bus.on('ItemMoved', ({ cell, to }) => {
+    this.listen('ItemMoved', ({ cell, to }) => {
       if (cell.kind === 'empty') return;
       const view = this.views.get(cell.id);
       if (view) void this.animator.move(view, cellCenter(to, this.board));
       this.drawHighlight();
     });
-    bus.on('ItemsSwapped', ({ a, b, cellA, cellB }) => {
+    this.listen('ItemsSwapped', ({ a, b, cellA, cellB }) => {
       if (cellA.kind === 'empty' || cellB.kind === 'empty') return;
       const va = this.views.get(cellA.id);
       const vb = this.views.get(cellB.id);
@@ -311,7 +316,7 @@ export class GameScene extends Phaser.Scene {
         void this.animator.swap(va, cellCenter(a, this.board), vb, cellCenter(b, this.board));
       this.drawHighlight();
     });
-    bus.on('ItemsMerged', ({ removed, result }) => {
+    this.listen('ItemsMerged', ({ removed, result }) => {
       const source = this.takeView(removed[0].id);
       const target = this.takeView(removed[1].id);
       const view = this.addView(result)?.setVisible(false);
@@ -324,11 +329,11 @@ export class GameScene extends Phaser.Scene {
       }
       selection.set(result.id);
     });
-    bus.on('ItemSpawned', ({ item, from }) => {
+    this.listen('ItemSpawned', ({ item, from }) => {
       const view = this.addView(item);
       if (view) void this.animator.spawn(view, from === null ? null : cellCenter(from, this.board));
     });
-    bus.on('ItemRemoved', ({ item, reason }) => {
+    this.listen('ItemRemoved', ({ item, reason }) => {
       const view = this.takeView(item.id);
       if (view) {
         const done = reason === 'sold' ? this.animator.sell(view) : this.animator.deliver(view);

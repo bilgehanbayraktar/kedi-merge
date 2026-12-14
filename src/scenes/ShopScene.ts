@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 import { assetKeys } from '../assets/registry';
 import type { PurchaseResult } from '../core/game';
 import type { ShopItemDef, ShopTab } from '../core/types';
@@ -9,7 +8,7 @@ import { makeIcon } from '../render/ui/icon';
 import { openModal } from '../render/ui/Popup';
 import { Panel } from '../render/ui/Panel';
 import { makeText } from '../render/ui/text';
-import { getContext, type AppContext } from './context';
+import { AppScene } from './AppScene';
 
 const TOP = 116;
 const ROW = 142;
@@ -29,8 +28,7 @@ const MESSAGE: Partial<Record<PurchaseResult, string>> = {
 };
 
 /** The shop tab. With more than one kind of goods on offer it gets its own sub tabs. */
-export class ShopScene extends Phaser.Scene {
-  private ctx!: AppContext;
+export class ShopScene extends AppScene {
   private tab: ShopTab = 'energy';
   private dirty = true;
 
@@ -39,19 +37,21 @@ export class ShopScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.ctx = getContext(this);
-    const { bus, ui } = this.ctx;
+    const { ui } = this.ctx;
+    this.dirty = true;
     const redraw = () => {
       this.dirty = true;
     };
     for (const name of ['CoinsChanged', 'LevelUp', 'ShopPurchased', 'CellUnlocked'] as const)
-      bus.on(name, redraw);
-    this.events.on('wake', redraw);
+      this.listen(name, redraw);
+    this.onScene('wake', redraw);
     // The gift countdown moves on its own.
     this.time.addEvent({ delay: 15_000, loop: true, callback: redraw });
-    ui.onChange(() => {
-      this.input.enabled = !ui.blocked;
-    });
+    this.own(
+      ui.onChange(() => {
+        this.input.enabled = !ui.blocked;
+      }),
+    );
   }
 
   override update(): void {
@@ -89,7 +89,7 @@ export class ShopScene extends Phaser.Scene {
             this.tab = tab;
             this.dirty = true;
           },
-          active ? { fontSize: 24 } : { fontSize: 24, fill: COLORS.panel, textColor: '#5a3a46' },
+          active ? { fontSize: 24 } : { fontSize: 24, fill: COLORS.panel, textColor: COLORS.text },
         );
       });
       top += 68;
@@ -212,7 +212,7 @@ export class ShopScene extends Phaser.Scene {
     box.root.add(
       new Button(shell, box.cx, box.top + box.height - 52, 220, 64, 'Vazgeç', box.close, {
         fill: COLORS.disabled,
-        textColor: '#5a3a46',
+        textColor: COLORS.text,
       }),
     );
   }

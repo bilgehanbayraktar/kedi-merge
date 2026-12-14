@@ -11,7 +11,9 @@ import { SaveSession } from './platform/save/session';
 import { SaveStore } from './platform/save/store';
 import { DEFAULT_SETTINGS } from './platform/save/types';
 import { availableTabs, Nav } from './render/nav';
-import { COLORS, GAME_WIDTH, gameHeightFor, LAYOUT, setGameHeight } from './render/theme';
+import { ThemeController } from './platform/theme';
+import { applyDocumentTheme } from './platform/documentTheme';
+import { applyPalette, GAME_WIDTH, gameHeightFor, LAYOUT, setGameHeight } from './render/theme';
 import { UiState } from './render/ui/UiState';
 import { BootScene } from './scenes/BootScene';
 import { Selection, setContext } from './scenes/context';
@@ -49,12 +51,27 @@ function start(): void {
   setGameHeight(gameHeightFor(root?.clientWidth ?? 0, root?.clientHeight ?? 0));
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+  const ui = new UiState(reducedMotion ? 0 : config.animator.durations.popup);
+  // Declared before the controller; a change can only arrive once the game exists.
+  let repaint = () => {};
+  const theme = new ThemeController(
+    window.localStorage,
+    window.matchMedia('(prefers-color-scheme: dark)'),
+    () => repaint(),
+  );
+  const paint = () => {
+    applyPalette(theme.name, config.theme.darkDim);
+    applyDocumentTheme();
+  };
+  paint();
+
   const phaser = new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     width: GAME_WIDTH,
     height: LAYOUT.gameHeight,
-    backgroundColor: COLORS.bg,
+    // The page behind shows through, so it follows the theme by itself.
+    transparent: true,
     pixelArt: true,
     roundPixels: true,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
@@ -67,13 +84,27 @@ function start(): void {
     audio,
     bus,
     config,
-    ui: new UiState(reducedMotion ? 0 : config.animator.durations.popup),
+    ui,
+    theme,
+    reopenSettings: false,
     nav: new Nav(availableTabs(config.features)),
     toast: () => {},
     selection: new Selection(),
     now: () => Date.now(),
     assets: new AssetRegistry(),
   });
+
+  // Everything is drawn from core state, so a theme change just rebuilds the scenes. Deferred so
+  // it never happens inside an input handler of a scene being stopped.
+  repaint = () => {
+    setTimeout(() => {
+      paint();
+      if (!phaser.scene.isActive('Shell')) return; // still booting: it will draw in the new colours
+      ui.reset();
+      for (const key of ['Game', 'UI', 'Map', 'Shop', 'Shell']) phaser.scene.stop(key);
+      phaser.scene.start('Game');
+    }, 0);
+  };
 }
 
 try {

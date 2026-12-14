@@ -4,6 +4,7 @@ import type { EventBus } from '../core/eventBus';
 import type { Game } from '../core/game';
 import type { FullConfig } from '../data/schema';
 import type { AudioService } from '../audio/AudioService';
+import type { ThemeController } from '../platform/theme';
 import type { SaveSession } from '../platform/save/session';
 import type { Nav } from '../render/nav';
 import type { UiState } from '../render/ui/UiState';
@@ -20,8 +21,11 @@ export class Selection {
     this.current = id;
     for (const l of this.listeners) l();
   }
-  onChange(listener: () => void): void {
+  onChange(listener: () => void): () => void {
     this.listeners.push(listener);
+    return () => {
+      this.listeners = this.listeners.filter((l) => l !== listener);
+    };
   }
 }
 
@@ -32,6 +36,9 @@ export interface AppContext {
   config: FullConfig;
   ui: UiState;
   nav: Nav;
+  theme: ThemeController;
+  /** Set while the theme changes from the settings popup, so it can be shown again. */
+  reopenSettings: boolean;
   /** Short on-screen message. Filled by ShellScene. */
   toast: (message: string) => void;
   selection: Selection;

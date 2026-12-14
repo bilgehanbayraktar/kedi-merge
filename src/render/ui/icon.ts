@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import { assetKeys, type AssetRegistry } from '../../assets/registry';
+import { COLORS, shade } from '../theme';
 import { makeText } from './text';
 
 const FALLBACK: Record<string, { color: number; letter: string }> = {
@@ -31,11 +32,11 @@ export function makeIcon(
     return box;
   }
   const look = FALLBACK[name] ?? { color: 0x999999, letter: name.charAt(0).toUpperCase() };
-  const disc = scene.add.circle(0, 0, size * 0.45, look.color);
+  const disc = scene.add.circle(0, 0, size * 0.45, shade(look.color));
   const letter = makeText(scene, 0, 0, look.letter, {
     fontSize: `${Math.round(size * 0.5)}px`,
     fontStyle: 'bold',
-    color: '#ffffff',
+    color: COLORS.textLight,
   }).setOrigin(0.5);
   box.add([disc, letter]);
   return box;
@@ -57,11 +58,11 @@ export function makePortrait(
     box.add(scene.add.image(0, 0, key).setDisplaySize(size, size));
     return box;
   }
-  const disc = scene.add.circle(0, 0, size * 0.45, 0xe8a9bf);
+  const disc = scene.add.circle(0, 0, size * 0.45, COLORS.portrait);
   const initial = makeText(scene, 0, 0, name.charAt(0).toLocaleUpperCase('tr'), {
     fontSize: `${Math.round(size * 0.5)}px`,
     fontStyle: 'bold',
-    color: '#ffffff',
+    color: COLORS.textLight,
   }).setOrigin(0.5);
   box.add([disc, initial]);
   return box;

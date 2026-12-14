@@ -132,8 +132,8 @@ export function openDebugPanel(deps: DebugDeps): void {
   deps.onOpen();
 }
 
-/** Small floating opener, only used in dev builds. */
-export function addDebugButton(onClick: () => void): void {
+/** Small floating opener, only used in dev builds. Returns its remover. */
+export function addDebugButton(onClick: () => void): () => void {
   const b = document.createElement('button');
   b.textContent = '🐞';
   b.setAttribute('aria-label', 'Geliştirici paneli');
@@ -141,4 +141,5 @@ export function addDebugButton(onClick: () => void): void {
     'position:fixed;right:4px;top:50%;z-index:5;border:0;border-radius:50%;width:32px;height:32px;opacity:.5;';
   b.addEventListener('click', onClick);
   document.body.append(b);
+  return () => b.remove();
 }

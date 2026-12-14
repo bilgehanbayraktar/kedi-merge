@@ -100,7 +100,7 @@ export function confirmPopup(
     const y = box.top + box.height - 62;
     const no = new Button(scene, box.cx - 125, y, 215, 74, opts.no ?? 'Vazgeç', () => done(false), {
       fill: COLORS.disabled,
-      textColor: '#5a3a46',
+      textColor: COLORS.text,
     });
     const yes = new Button(scene, box.cx + 125, y, 215, 74, opts.yes ?? 'Tamam', () => done(true));
     box.root.add([no, yes]);

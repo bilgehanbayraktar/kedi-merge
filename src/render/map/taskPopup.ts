@@ -47,7 +47,7 @@ export function taskPopup(
   const buttonY = box.top + box.height - 72;
   const cancel = new Button(scene, box.cx - 125, buttonY, 215, 74, 'Vazgeç', box.close, {
     fill: COLORS.disabled,
-    textColor: '#5a3a46',
+    textColor: COLORS.text,
   });
   const confirm = new Button(
     scene,

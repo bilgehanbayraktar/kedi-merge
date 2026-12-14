@@ -6,14 +6,13 @@ import { OrderCards } from '../render/ui/OrderCards';
 import { Panel } from '../render/ui/Panel';
 import { confirmPopup } from '../render/ui/Popup';
 import { makeText } from '../render/ui/text';
-import { getContext, type AppContext } from './context';
+import { AppScene } from './AppScene';
 
 const MARGIN = 12;
 const SELL_WIDTH = 170;
 
 /** The play tab around the board: order cards and the info bar. */
-export class UIScene extends Phaser.Scene {
-  private ctx!: AppContext;
+export class UIScene extends AppScene {
   private info!: Phaser.GameObjects.Text;
   private infoWidth = 0;
   private sellButton!: Button;
@@ -25,7 +24,6 @@ export class UIScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.ctx = getContext(this);
     const top = LAYOUT.infoY;
     const middle = top + INFO_HEIGHT / 2;
     new Panel(this, MARGIN, top, GAME_WIDTH - MARGIN * 2, INFO_HEIGHT);
@@ -46,12 +44,15 @@ export class UIScene extends Phaser.Scene {
       },
     );
     this.infoWidth = right - SELL_WIDTH - 16 - (MARGIN + 24);
-    this.ctx.selection.onChange(() => this.refresh());
+    this.own(this.ctx.selection.onChange(() => this.refresh()));
     this.refresh();
     this.createOrders();
-    this.ctx.ui.onChange(() => {
-      this.input.enabled = !this.ctx.ui.blocked;
-    });
+    this.ordersDirty = true;
+    this.own(
+      this.ctx.ui.onChange(() => {
+        this.input.enabled = !this.ctx.ui.blocked;
+      }),
+    );
   }
 
   override update(): void {
@@ -62,7 +63,7 @@ export class UIScene extends Phaser.Scene {
   }
 
   private createOrders(): void {
-    const { game, bus, assets, now } = this.ctx;
+    const { game, assets, now } = this.ctx;
     const items = new ItemRenderer(this, game.content, assets);
     this.orders = new OrderCards(
       this,
@@ -84,7 +85,7 @@ export class UIScene extends Phaser.Scene {
       'OrderCreated',
       'OrderCompleted',
     ] as const)
-      bus.on(name, dirty);
+      this.listen(name, dirty);
   }
 
   private refresh(): void {

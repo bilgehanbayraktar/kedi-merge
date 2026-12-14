@@ -4,18 +4,17 @@ import { contains, isBetweenBars, mapScrollRange } from '../render/map/layout';
 import { drawLocation } from '../render/map/locationView';
 import { drawMap, type Target } from '../render/map/mapView';
 import { taskPopup } from '../render/map/taskPopup';
-import { getContext, type AppContext } from './context';
+import { AppScene } from './AppScene';
 
 /** Pointer travel (game px) after which a press scrolls instead of tapping. */
 const DRAG_THRESHOLD = 14;
 
 /** The map tab: the overview, or one location's room. */
-export class MapScene extends Phaser.Scene {
-  private ctx!: AppContext;
+export class MapScene extends AppScene {
   /** Location being looked at; null shows the map. */
   private location: string | null = null;
   private targets: Target[] = [];
-  private scroll = 0;
+  private scroll: number | null = null;
   private freshTask: string | null = null;
   private dirty = true;
   private press: { id: number; x: number; y: number; scroll: number; moved: boolean } | null = null;
@@ -25,10 +24,11 @@ export class MapScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.ctx = getContext(this);
-    const { bus, ui } = this.ctx;
-    // Opens at the bottom, where the first location is.
-    this.scroll = mapScrollRange(this.scale.height).max;
+    const { ui } = this.ctx;
+    // Opens at the bottom, where the first location is; a restart keeps the place.
+    this.scroll ??= mapScrollRange(this.scale.height).max;
+    this.dirty = true;
+    this.press = null;
 
     const redraw = () => {
       this.dirty = true;
@@ -39,14 +39,16 @@ export class MapScene extends Phaser.Scene {
       'TaskCompleted',
       'LocationUnlocked',
     ] as const)
-      bus.on(name, redraw);
-    this.events.on('wake', redraw);
-    this.events.on('sleep', () => {
+      this.listen(name, redraw);
+    this.onScene('wake', redraw);
+    this.onScene('sleep', () => {
       this.press = null;
     });
-    ui.onChange(() => {
-      this.input.enabled = !ui.blocked;
-    });
+    this.own(
+      ui.onChange(() => {
+        this.input.enabled = !ui.blocked;
+      }),
+    );
     this.input.on('pointerdown', this.onDown, this);
     this.input.on('pointermove', this.onMove, this);
     this.input.on('pointerup', this.onUp, this);
@@ -66,7 +68,7 @@ export class MapScene extends Phaser.Scene {
     this.children.removeAll(true);
     const location = this.location === null ? undefined : game.map.location(this.location);
     if (!location) {
-      this.cameras.main.scrollY = this.scroll;
+      this.cameras.main.scrollY = this.scroll ?? 0;
       this.targets = drawMap(this, game, assets, {
         open: (id) => this.show(id),
         locked: (l) => this.sayLocked(l),
@@ -105,7 +107,7 @@ export class MapScene extends Phaser.Scene {
 
   private onDown(p: Phaser.Input.Pointer): void {
     if (this.press || this.ctx.ui.blocked || !isBetweenBars(p.y)) return;
-    this.press = { id: p.id, x: p.x, y: p.y, scroll: this.scroll, moved: false };
+    this.press = { id: p.id, x: p.x, y: p.y, scroll: this.scroll ?? 0, moved: false };
   }
 
   private onMove(p: Phaser.Input.Pointer): void {

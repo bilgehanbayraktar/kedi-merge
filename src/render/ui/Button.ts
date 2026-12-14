@@ -38,7 +38,7 @@ export class Button extends Phaser.GameObjects.Container {
     this.label = makeText(scene, 0, 0, text, {
       fontSize: `${opts.fontSize ?? 26}px`,
       fontStyle: 'bold',
-      color: opts.textColor ?? '#ffffff',
+      color: opts.textColor ?? COLORS.textLight,
     }).setOrigin(0.5);
     this.add([this.bg, this.label]);
     this.setSize(w, h);

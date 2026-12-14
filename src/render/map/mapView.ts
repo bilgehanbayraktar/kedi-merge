@@ -3,13 +3,11 @@ import Phaser from 'phaser';
 import { assetKeys, type AssetRegistry } from '../../assets/registry';
 import type { Game } from '../../core/game';
 import type { LocationDef } from '../../core/types';
-import { COLORS, LAYOUT } from '../theme';
+import { COLORS, LAYOUT, shade } from '../theme';
+import { dimBackground } from './dim';
 import { Panel } from '../ui/Panel';
 import { makeText } from '../ui/text';
 import { MAP_HEIGHT, MAP_WIDTH, NODE_SIZE, nodeRect, type Rect } from './layout';
-
-const SKY = 0xd7ebe8;
-const GRASS = 0xa9cf85;
 
 export interface Target {
   rect: Rect;
@@ -29,11 +27,12 @@ export function drawMap(
 ): Target[] {
   // Colour above the painting on screens taller than it.
   const under = scene.add.graphics();
-  under.fillStyle(SKY, 1).fillRect(0, -LAYOUT.gameHeight, MAP_WIDTH, LAYOUT.gameHeight);
-  under.fillStyle(GRASS, 1).fillRect(0, MAP_HEIGHT, MAP_WIDTH, LAYOUT.gameHeight);
+  under.fillStyle(COLORS.sky, 1).fillRect(0, -LAYOUT.gameHeight, MAP_WIDTH, LAYOUT.gameHeight);
+  under.fillStyle(COLORS.grass, 1).fillRect(0, MAP_HEIGHT, MAP_WIDTH, LAYOUT.gameHeight);
   const bg = assetKeys.bg('harita');
   if (assets.has(bg)) scene.add.image(0, 0, bg).setOrigin(0).setDisplaySize(MAP_WIDTH, MAP_HEIGHT);
   else under.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
+  dimBackground(scene, 0, 0);
 
   return game.map.locations.map((location) => {
     const { x, y } = location.node;
@@ -58,7 +57,9 @@ export function drawMap(
     if (!unlocked) drawLock(scene, x, y - NODE_SIZE / 2);
     else if (done === tasks.length) drawCheck(scene, x + 70, y - NODE_SIZE + 40);
     else if (tasks.some((t) => game.map.taskStatus(t.id) === 'ok'))
-      scene.add.circle(x + 70, y - NODE_SIZE + 40, 16, COLORS.badge).setStrokeStyle(4, 0xffffff);
+      scene.add
+        .circle(x + 70, y - NODE_SIZE + 40, 16, COLORS.badge)
+        .setStrokeStyle(4, COLORS.paper);
 
     return {
       rect: nodeRect(location.node),
@@ -82,12 +83,12 @@ function drawNode(
       .setDisplaySize(NODE_SIZE, NODE_SIZE);
     return;
   }
-  const color = unlocked ? COLORS.accent : 0x9a9a9a;
-  scene.add.circle(x, y - 70, 70, color).setStrokeStyle(6, 0xffffff);
+  const color = unlocked ? COLORS.accent : shade(0x9a9a9a);
+  scene.add.circle(x, y - 70, 70, color).setStrokeStyle(6, COLORS.paper);
   makeText(scene, x, y - 70, location.name.charAt(0), {
     fontSize: '64px',
     fontStyle: 'bold',
-    color: '#ffffff',
+    color: COLORS.textLight,
   }).setOrigin(0.5);
 }
 
@@ -113,16 +114,18 @@ function grayscale(scene: Phaser.Scene, key: string): string {
 
 function drawLock(scene: Phaser.Scene, x: number, y: number): void {
   const g = scene.add.graphics().setPosition(x, y);
-  g.fillStyle(0xffffff, 0.95).fillCircle(0, 0, 38);
-  g.lineStyle(8, 0x5a3a46, 1).beginPath();
+  g.fillStyle(COLORS.paper, 0.95).fillCircle(0, 0, 38);
+  g.lineStyle(8, COLORS.ink, 1).beginPath();
   g.arc(0, -6, 13, Math.PI, 0).strokePath();
   g.lineBetween(-13, -6, -13, 2).lineBetween(13, -6, 13, 2);
-  g.fillStyle(0x5a3a46, 1).fillRoundedRect(-20, -2, 40, 28, 7);
+  g.fillStyle(COLORS.ink, 1).fillRoundedRect(-20, -2, 40, 28, 7);
 }
 
 function drawCheck(scene: Phaser.Scene, x: number, y: number): void {
-  scene.add.circle(x, y, 24, COLORS.ready).setStrokeStyle(4, 0xffffff);
-  makeText(scene, x, y, '✓', { fontSize: '32px', fontStyle: 'bold', color: '#ffffff' }).setOrigin(
-    0.5,
-  );
+  scene.add.circle(x, y, 24, COLORS.ready).setStrokeStyle(4, COLORS.paper);
+  makeText(scene, x, y, '✓', {
+    fontSize: '32px',
+    fontStyle: 'bold',
+    color: COLORS.textLight,
+  }).setOrigin(0.5);
 }

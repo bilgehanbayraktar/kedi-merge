@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { assetKeys, type AssetRegistry } from '../assets/registry';
 import type { GameContent, GeneratorCell, ItemCell } from '../core/types';
 import { EntityView } from './EntityView';
-import { COLORS, darken, ENTITY_SIZE, hexToInt } from './theme';
+import { COLORS, darken, ENTITY_SIZE, hexToInt, shade } from './theme';
 import { makeIcon } from './ui/icon';
 import { makeText } from './ui/text';
 
@@ -44,7 +44,7 @@ export class ItemRenderer {
     const chain = this.content.chains.find((c) => c.id === chainId);
     const max = chain?.levels.length ?? 1;
     const t = max > 1 ? (level - 1) / (max - 1) : 0;
-    const base = hexToInt(chain?.color ?? '#999999');
+    const base = shade(hexToInt(chain?.color ?? '#999999'));
     const fill = darken(base, 1 - 0.5 * t);
     const border = darken(base, 0.55 - 0.2 * t);
     const g = this.scene.add.graphics();
@@ -54,14 +54,14 @@ export class ItemRenderer {
     const num = makeText(this.scene, 0, -14, String(level), {
       fontSize: '44px',
       fontStyle: 'bold',
-      color: '#ffffff',
+      color: COLORS.textLight,
       stroke: '#000000',
       strokeThickness: 4,
     }).setOrigin(0.5);
     const name = makeText(this.scene, 0, 38, chain?.levels[level - 1] ?? '?', {
       fontSize: '14px',
       fontStyle: 'bold',
-      color: '#ffffff',
+      color: COLORS.textLight,
       stroke: '#000000',
       strokeThickness: 3,
       align: 'center',
@@ -79,7 +79,7 @@ export class ItemRenderer {
     // Energy badge: marks generators as "tap me, costs energy".
     const badge = this.scene.add.container(32 * this.unit, -32 * this.unit);
     badge.add([
-      this.scene.add.circle(0, 0, 16, 0xffffff).setStrokeStyle(2, COLORS.panelStroke),
+      this.scene.add.circle(0, 0, 16, COLORS.panel).setStrokeStyle(2, COLORS.panelStroke),
       makeIcon(this.scene, this.assets, 'energy', 0, 0, 28),
     ]);
     view.add(badge);
@@ -94,15 +94,15 @@ export class ItemRenderer {
     }
     const def = this.content.generators.find((g) => g.id === cell.generatorId);
     const chain = this.content.chains.find((c) => c.id === def?.chainId);
-    const color = hexToInt(chain?.color ?? '#999999');
+    const color = shade(hexToInt(chain?.color ?? '#999999'));
     const g = this.scene.add.graphics();
     g.fillStyle(darken(color, 0.7), 1).fillCircle(0, 0, 44);
     g.fillStyle(color, 1).fillCircle(0, 0, 38);
-    g.lineStyle(5, 0xffffff, 1).strokeCircle(0, 0, 41);
+    g.lineStyle(5, COLORS.paper, 1).strokeCircle(0, 0, 41);
     const letter = makeText(this.scene, 0, 2, (def?.name ?? '?').charAt(0).toUpperCase(), {
       fontSize: '46px',
       fontStyle: 'bold',
-      color: '#ffffff',
+      color: COLORS.textLight,
       stroke: '#000000',
       strokeThickness: 4,
     }).setOrigin(0.5);
