@@ -1,9 +1,9 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP), Milestone 10 tamam: Faz 1 bitti, canlıda.** Faz 2–6 implemente edilmez, sadece genişleme noktaları hazırlanır.
+Durum: **Faz 1 (MVP) bitti, canlıda. Şimdi Faz 5 (harita, görevler, mağaza v2): M11–M18**, spesifikasyon `SPEC_FAZ5.md`. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
 
-Teknik spesifikasyon ve yol haritası: `SPEC.md`. Gerçek final mesajı ve fotoğrafı repoya yazılmaz, yalnızca GitHub secret'ında durur.
+Teknik spesifikasyon ve yol haritası: `SPEC.md` (MVP) ve `SPEC_FAZ5.md` (şu anki faz; çelişirse Faz 5 geçerli). Gerçek final mesajı ve fotoğrafı repoya yazılmaz, yalnızca GitHub secret'ında durur.
 
 ## Teknoloji
 
@@ -36,6 +36,15 @@ Katmanlar tek yönlüdür: `core` hiçbir şeye bağımlı değil; diğerleri co
 - **Feature flag'ler:** `config.json` → `features` (`shop`, `finalScreen`, `city`, `dailyReward`...).
 - Phaser: `pixelArt: true`, `roundPixels: true`, 720x1280, `Scale.FIT`.
 - `prefers-reduced-motion` açıksa animasyonlar kısalır.
+
+## Faz 5 çalışma şekli
+
+- Milestone'lar: M11 UI altyapısı → M12 yıldız ekonomisi + kayıt → M13 `map.json` + core `MapProgress` → M14 harita/lokasyon ekranları → M15 kilitli hücreler → M16 mağaza v2 → M17 sprite entegrasyonu → M18 cila + deploy.
+- Her milestone: `lint`, `test`, `build`, commit, push, kısa özet.
+- **M13 ve M16 sonunda dur:** ekonomi tablolarını (yıldız/maliyet, fiyat) özetle, onay bekle. Ekonomi ya da tasarım kararı gerektiğinde sor.
+- `main`'e her push canlıya gider: yarım özellik feature flag'le kapalı girer (`features.map`, `shopV2`, `lockedCells`, `dailyReward`).
+- Sprite'lar henüz yok: her yeni görselin registry anahtarı olur, dosya yoksa placeholder çizilir.
+- Final koşulu (4 zincirin max seviyesi) ve mevcut enerji paketi fiyatı değişmez.
 
 ## Komutlar
 
@@ -89,7 +98,7 @@ Faz 3 `JuicyAnimator`'a kalan cila: coin uçuşu, seviye atlama kutlaması, boş
 
 ## Yol haritası
 
-Faz 1 MVP → 2 Sprite → 3 Animasyon/his → 4 Ses → 5 Şehir (`features.city`) → 6 Ek içerik. Bu dosyayı her fazda güncel tut.
+Faz 1 MVP (bitti) → 5 Harita/görevler (şimdi, `features.map`) → 3 Animasyon/his → 4 Ses → 6 Ek içerik. Sprite'lar (Faz 2) geldikçe eklenir. Bu dosyayı her fazda güncel tut.
 
 ## Core API notu (Milestone 2)
 
