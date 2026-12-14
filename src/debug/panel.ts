@@ -46,6 +46,13 @@ export const debugActions: Action[] = [
     },
   },
   {
+    label: 'Yıldız +5',
+    run: ({ game }) => {
+      game.addStars(5);
+      return `Yıldız: ${game.stars}`;
+    },
+  },
+  {
     label: 'İstenen itemleri ekle',
     run: ({ game }) => {
       const order = game.orders.find((o) => game.matchOrder(o) === null);

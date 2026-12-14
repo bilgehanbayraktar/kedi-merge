@@ -39,6 +39,7 @@ export const ordersSchema = z.object({
     .min(1),
   coinByLevel: numTable,
   xpByLevel: numTable,
+  starRules: z.array(z.object({ minItemLevel: posInt, stars: posInt })).min(1),
 });
 
 export const shopSchema = z.array(
@@ -178,6 +179,8 @@ export function validateContent(raw: RawContent): GameData {
     if (r.minItemLevel > r.maxItemLevel)
       problems.push(`orders.json: levelRules[${i}]: minItemLevel > maxItemLevel`);
   });
+  if (!orders.starRules.some((r) => r.minItemLevel === 1))
+    problems.push('orders.json: starRules needs a rule with minItemLevel 1');
   for (const key of ['coinByLevel', 'xpByLevel'] as const) {
     if (orders[key].length < maxLevelAny)
       problems.push(

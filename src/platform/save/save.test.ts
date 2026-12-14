@@ -142,6 +142,42 @@ describe('migrations', () => {
   });
 });
 
+describe('version 2 save (before Faz 5)', () => {
+  function version2(levels: number[]) {
+    const { game } = newGame();
+    game.addCoins(70);
+    const raw = JSON.parse(encodeSave(game.snapshot(), DEFAULT_SETTINGS, content.config.board)) as {
+      saveVersion: number;
+      state: Record<string, unknown>;
+    };
+    raw.saveVersion = 2;
+    for (const key of [
+      'stars',
+      'completedTasks',
+      'unlockedLocations',
+      'unlockedCells',
+      'shopState',
+    ])
+      delete raw.state[key];
+    const orders = raw.state.orders as Record<string, unknown>[];
+    orders.forEach((o, i) => {
+      delete o.rewardStars;
+      o.requirements = [{ chainId: 'kedi', level: levels[i] }];
+    });
+    return JSON.stringify(raw);
+  }
+
+  it('keeps progress, adds empty map state and gives open orders their stars', () => {
+    const { state } = decodeSave(version2([2, 5, 7]), content);
+    expect(state.coins).toBe(70);
+    expect(state.stars).toBe(0);
+    expect(state.completedTasks).toEqual([]);
+    expect(state.unlockedCells).toEqual([]);
+    expect(state.shopState).toEqual({ dailyGiftAt: null });
+    expect(state.orders.map((o) => o.rewardStars)).toEqual([1, 2, 3]);
+  });
+});
+
 describe('save store', () => {
   it('keeps the previous good save as backup and falls back to it', () => {
     const storage = memory();

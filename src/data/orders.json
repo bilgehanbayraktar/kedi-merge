@@ -16,5 +16,10 @@
     { "fromLevel": 14, "minItemLevel": 5, "maxItemLevel": 7 }
   ],
   "coinByLevel": [3, 7, 14, 30, 64, 132, 270],
-  "xpByLevel": [2, 4, 9, 19, 40, 82, 168]
+  "xpByLevel": [2, 4, 9, 19, 40, 82, 168],
+  "starRules": [
+    { "minItemLevel": 1, "stars": 1 },
+    { "minItemLevel": 5, "stars": 2 },
+    { "minItemLevel": 7, "stars": 3 }
+  ]
 }

@@ -22,7 +22,12 @@ export interface GameEvents {
   XpGained: { amount: number; xp: number; level: number };
   LevelUp: { level: number };
   OrderCreated: { order: Order };
-  OrderCompleted: { order: Order; coins: number; xp: number };
+  OrderCompleted: { order: Order; coins: number; xp: number; stars: number };
+  StarsChanged: { stars: number; delta: number };
+  TaskCompleted: { taskId: string; locationId: string; decorId: string };
+  LocationUnlocked: { locationId: string };
+  LocationCompleted: { locationId: string };
+  CellUnlocked: { cellId: string };
   ChainMaxReached: { chainId: string };
   FinalUnlocked: Record<string, never>;
   ShopPurchased: { shopItemId: string; cost: number };

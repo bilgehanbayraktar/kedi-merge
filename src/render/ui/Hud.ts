@@ -14,6 +14,7 @@ const BAR = { x: 462, w: 160 };
 /** Top bar: coins, energy with countdown, level and XP. Reads core state on every refresh. */
 export class Hud {
   private coins: Phaser.GameObjects.Text;
+  private stars: Phaser.GameObjects.Text | null = null;
   private energy: Phaser.GameObjects.Text;
   private countdown: Phaser.GameObjects.Text;
   private level: Phaser.GameObjects.Text;
@@ -27,14 +28,23 @@ export class Hud {
     private energyMax: number,
     private now: () => number,
     onSettings: () => void,
+    showStars = false,
   ) {
     const top = LAYOUT.hudY;
     const mid = top + HEIGHT / 2;
     const bold = (size: number) => ({ fontSize: `${size}px`, fontStyle: 'bold' });
 
     new Panel(scene, 12, top, 150, HEIGHT);
-    makeIcon(scene, assets, 'coin', 44, mid, 48);
-    this.coins = makeText(scene, 76, mid, '', bold(30)).setOrigin(0, 0.5);
+    // With stars on, coins and stars share the first panel as two rows.
+    const coinY = showStars ? mid - 18 : mid;
+    const size = showStars ? 34 : 48;
+    makeIcon(scene, assets, 'coin', showStars ? 36 : 44, coinY, size);
+    this.coins = makeText(scene, showStars ? 60 : 76, coinY, '', bold(showStars ? 26 : 30));
+    this.coins.setOrigin(0, 0.5);
+    if (showStars) {
+      makeIcon(scene, assets, 'star', 36, mid + 18, size);
+      this.stars = makeText(scene, 60, mid + 18, '', bold(26)).setOrigin(0, 0.5);
+    }
 
     new Panel(scene, 172, top, 210, HEIGHT);
     makeIcon(scene, assets, 'energy', 204, mid, 48);
@@ -58,6 +68,7 @@ export class Hud {
   refresh(): void {
     const { game } = this;
     this.coins.setText(String(game.coins));
+    this.stars?.setText(String(game.stars));
 
     const now = this.now();
     this.energy.setText(`${game.getEnergy(now)}/${this.energyMax}`);

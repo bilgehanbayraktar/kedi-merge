@@ -71,11 +71,20 @@ export class ShellScene extends Phaser.Scene {
 
   private createHud(): void {
     const { game, bus, config, assets, now } = this.ctx;
-    this.hud = new Hud(this, assets, game, config.energy.max, now, () => this.openSettings());
+    this.hud = new Hud(
+      this,
+      assets,
+      game,
+      config.energy.max,
+      now,
+      () => this.openSettings(),
+      config.features.map === true,
+    );
     this.toast = new Toast(this);
     this.ctx.toast = (message) => this.toast.show(message);
     const refresh = () => this.hud.refresh();
     bus.on('CoinsChanged', refresh);
+    bus.on('StarsChanged', refresh);
     bus.on('EnergyChanged', refresh);
     bus.on('XpGained', refresh);
     bus.on('LevelUp', refresh);

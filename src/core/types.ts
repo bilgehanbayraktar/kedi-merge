@@ -55,6 +55,8 @@ export interface OrderRules {
   /** Reward per requested item, indexed by item level-1. Order reward = sum over its items. */
   coinByLevel: number[];
   xpByLevel: number[];
+  /** Stars for an order, decided by its highest item level (the best matching rule wins). */
+  starRules: { minItemLevel: number; stars: number }[];
 }
 
 export type ShopEffect = { type: 'energy'; amount: number };
@@ -99,6 +101,7 @@ export interface Order {
   requirements: OrderRequirement[];
   rewardCoins: number;
   rewardXp: number;
+  rewardStars: number;
 }
 
 export interface EnergyState {
@@ -118,4 +121,10 @@ export interface GameState {
   nextOrderId: number;
   maxedChains: string[];
   finalUnlocked: boolean;
+  stars: number;
+  completedTasks: string[];
+  unlockedLocations: string[];
+  /** Locked board cells opened so far, as "col_row". */
+  unlockedCells: string[];
+  shopState: { dailyGiftAt: number | null };
 }

@@ -26,6 +26,7 @@ export class OrderCards {
     private assets: AssetRegistry,
     private items: ItemRenderer,
     private onDeliver: (orderId: number) => void,
+    private showStars = false,
   ) {}
 
   refresh(): void {
@@ -89,17 +90,24 @@ export class OrderCards {
       }
     });
 
+    const fontSize = this.showStars ? '20px' : '22px';
     const reward = (icon: string, value: number, at: number) => {
-      card.add(makeIcon(scene, this.assets, icon, at, top + 180, 30));
+      card.add(makeIcon(scene, this.assets, icon, at, top + 180, this.showStars ? 28 : 30));
       card.add(
-        makeText(scene, at + 20, top + 180, String(value), {
-          fontSize: '22px',
+        makeText(scene, at + (this.showStars ? 17 : 20), top + 180, String(value), {
+          fontSize,
           fontStyle: 'bold',
         }).setOrigin(0, 0.5),
       );
     };
-    reward('coin', order.rewardCoins, cx - 62);
-    reward('xp', order.rewardXp, cx + 22);
+    if (this.showStars) {
+      reward('coin', order.rewardCoins, cx - 88);
+      reward('xp', order.rewardXp, cx - 18);
+      reward('star', order.rewardStars, cx + 56);
+    } else {
+      reward('coin', order.rewardCoins, cx - 62);
+      reward('xp', order.rewardXp, cx + 22);
+    }
 
     const button = new Button(
       scene,

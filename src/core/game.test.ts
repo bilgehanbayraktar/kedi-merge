@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus } from './eventBus';
 import { makeGame, testContent } from './fixtures';
-import { Game } from './game';
+import { Game, orderStars } from './game';
 import { mulberry32 } from './rng';
 import type { Cell, GameState } from './types';
 
@@ -227,6 +227,7 @@ describe('orders', () => {
     requirements: reqs.map(([chainId, level]) => ({ chainId, level })),
     rewardCoins: 30,
     rewardXp: 8,
+    rewardStars: 2,
   });
 
   it('delivers: removes items, pays coin + xp, replaces order', () => {
@@ -246,6 +247,8 @@ describe('orders', () => {
     expect(game.deliverOrder(1, 0)).toBe(true);
     expect(game.coins).toBe(30);
     expect(game.xp).toBe(8);
+    expect(game.stars).toBe(2);
+    expect(rec.count('StarsChanged')).toBe(1);
     expect(game.cells.filter((c) => c.kind === 'item')).toHaveLength(1);
     expect(game.orders).toHaveLength(3);
     expect(game.orders.find((o) => o.id === 1)).toBeUndefined();
@@ -285,6 +288,35 @@ describe('orders', () => {
       orders: [order(1, [['a', 1]])],
     });
     expect([...game.neededItemIds()]).toEqual([1]);
+  });
+});
+
+describe('order stars', () => {
+  const rules = {
+    starRules: [
+      { minItemLevel: 1, stars: 1 },
+      { minItemLevel: 5, stars: 2 },
+      { minItemLevel: 7, stars: 3 },
+    ],
+  };
+  const stars = (...levels: number[]) =>
+    orderStars(
+      rules,
+      levels.map((level) => ({ chainId: 'a', level })),
+    );
+
+  it('is decided by the highest requested level', () => {
+    expect(stars(1)).toBe(1);
+    expect(stars(4, 4, 4)).toBe(1);
+    expect(stars(1, 5)).toBe(2);
+    expect(stars(6, 2)).toBe(2);
+    expect(stars(7, 5, 1)).toBe(3);
+  });
+
+  it('is set on every new order and a new game starts with none', () => {
+    const { game } = makeGame();
+    expect(game.stars).toBe(0);
+    for (const o of game.orders) expect(o.rewardStars).toBe(1);
   });
 });
 

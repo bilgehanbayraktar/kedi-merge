@@ -37,6 +37,10 @@ export function testContent(overrides: Partial<GameContent> = {}): GameContent {
       ],
       coinByLevel: [10, 25, 60],
       xpByLevel: [5, 12, 30],
+      starRules: [
+        { minItemLevel: 1, stars: 1 },
+        { minItemLevel: 2, stars: 2 },
+      ],
     },
     shop: [{ id: 'energy50', name: '+50', cost: 100, effect: { type: 'energy', amount: 50 } }],
     config: {
@@ -69,6 +73,11 @@ export function recorder(bus: EventBus) {
     'ChainMaxReached',
     'FinalUnlocked',
     'ShopPurchased',
+    'StarsChanged',
+    'TaskCompleted',
+    'LocationUnlocked',
+    'LocationCompleted',
+    'CellUnlocked',
   ];
   for (const n of names) bus.on(n, (p: GameEvents[typeof n]) => log.push({ name: n, payload: p }));
   return {

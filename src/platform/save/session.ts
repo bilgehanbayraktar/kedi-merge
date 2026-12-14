@@ -25,6 +25,11 @@ const EVENTS: Record<GameEventName, true> = {
   ChainMaxReached: true,
   FinalUnlocked: true,
   ShopPurchased: true,
+  StarsChanged: true,
+  TaskCompleted: true,
+  LocationUnlocked: true,
+  LocationCompleted: true,
+  CellUnlocked: true,
 };
 
 /** Autosave plus the player-facing save actions. */

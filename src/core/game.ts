@@ -9,11 +9,24 @@ import type {
   ItemCell,
   Order,
   OrderRequirement,
+  OrderRules,
 } from './types';
 
 export type MoveResult = 'moved' | 'merged' | 'swapped' | 'noop';
 export type TapResult = 'spawned' | 'no_energy' | 'board_full' | 'invalid';
 export type PurchaseResult = 'ok' | 'not_enough_coins' | 'unknown_item';
+
+/** Stars an order pays: set by the hardest item it asks for. */
+export function orderStars(
+  rules: Pick<OrderRules, 'starRules'>,
+  requirements: readonly OrderRequirement[],
+): number {
+  const highest = Math.max(...requirements.map((r) => r.level));
+  return Math.max(
+    0,
+    ...rules.starRules.filter((r) => highest >= r.minItemLevel).map((r) => r.stars),
+  );
+}
 
 const clone = <T>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 
@@ -70,6 +83,11 @@ export class Game {
       nextOrderId: 1,
       maxedChains: [],
       finalUnlocked: false,
+      stars: 0,
+      completedTasks: [],
+      unlockedLocations: [],
+      unlockedCells: [],
+      shopState: { dailyGiftAt: null },
     };
     const game = new Game(content, rng, bus, state);
     game.fillOrders(false);
@@ -96,6 +114,9 @@ export class Game {
   }
   get level(): number {
     return this.s.level;
+  }
+  get stars(): number {
+    return this.s.stars;
   }
   get orders(): readonly Order[] {
     return this.s.orders;
@@ -234,6 +255,11 @@ export class Game {
   }
 
   // ---------- Economy / shop ----------
+  addStars(delta: number): void {
+    if (delta === 0) return;
+    this.s.stars += delta;
+    this.bus.emit('StarsChanged', { stars: this.s.stars, delta });
+  }
   addCoins(delta: number): void {
     if (delta === 0) return;
     this.s.coins += delta;
@@ -321,8 +347,14 @@ export class Game {
       this.bus.emit('ItemRemoved', { item, cell: idx, reason: 'delivered' });
     }
     this.s.orders.splice(slot, 1);
-    this.bus.emit('OrderCompleted', { order, coins: order.rewardCoins, xp: order.rewardXp });
+    this.bus.emit('OrderCompleted', {
+      order,
+      coins: order.rewardCoins,
+      xp: order.rewardXp,
+      stars: order.rewardStars,
+    });
     this.addCoins(order.rewardCoins);
+    this.addStars(order.rewardStars);
     this.addXp(order.rewardXp, now);
     this.fillOrders(true);
     return true;
@@ -370,6 +402,7 @@ export class Game {
       requirements,
       rewardCoins: sum(rules.coinByLevel),
       rewardXp: sum(rules.xpByLevel),
+      rewardStars: orderStars(rules, requirements),
     };
   }
 

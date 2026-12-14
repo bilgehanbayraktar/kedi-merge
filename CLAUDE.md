@@ -84,6 +84,7 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 ## Kayıt (Milestone 7)
 
 - `src/platform/save/`: `codec` (zod + içerikle uyum kontrolü), `migrations`, `store` (`kedi-merge:save`, `save_backup`; okunamayan kayıt `save_unreadable` altında saklanır), `session` (500 ms debounce, dışa/içe aktarma, sıfırlama). Yeni domain event eklenince `session.ts`'teki `EVENTS` listesine de eklenir (derleme zorlar).
+- Sürüm 3 (Faz 5): `stars`, `completedTasks`, `unlockedLocations`, `unlockedCells` ("col_row"), `shopState`, siparişte `rewardStars`.
 - `GameState` veya `Settings` değişirse: `SAVE_VERSION`'ı artır, `migrations.ts`'e adım ve test ekle.
 
 ## Tahta boyutu
@@ -116,5 +117,5 @@ Faz 1 MVP (bitti) → 5 Harita/görevler (şimdi, `features.map`) → 3 Animasyo
 ## İçerik ve ekonomi (Milestone 3)
 
 - JSON dosyaları `src/data/`: `chains`, `generators`, `orders`, `shop`, `config`. Şema + çapraz referans doğrulaması `src/data/schema.ts` (`validateContent`, tüm hataları dosya/yol ile listeler → `ContentError`). Yükleme: `loadGameData()` (`src/data/index.ts`). Yeni zincir = `chains.json` kaydı (+ gerekirse `sellValues`/`coinByLevel`/`xpByLevel` tablolarını uzat; doğrulama uyarır).
-- Sipariş ödülü = istenen item'ların `coinByLevel` / `xpByLevel` tablo değerlerinin toplamı. Bir seviye-L item'ın enerji maliyeti ≈ 2^(L-1).
+- Yıldız = `orders.json` → `starRules` (istenen en yüksek seviye: 1→1, 5→2, 7→3). Sipariş ödülü = istenen item'ların `coinByLevel` / `xpByLevel` tablo değerlerinin toplamı. Bir seviye-L item'ın enerji maliyeti ≈ 2^(L-1).
 - Ekonomi kuralları `src/data/economy.test.ts` ile korunur: satış değeri < 2^(L-1) × mağaza enerji fiyatı (sat + satın al döngüsüyle sınırsız coin yok); sipariş ödülünün enerji başına getirisi seviyeyle azalmaz. Denge değeri değiştirirken bu testi geçir.

@@ -1,6 +1,6 @@
 import type { GameState } from '../../core/types';
 
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 
 export interface Settings {
   sound: boolean;

@@ -11,7 +11,31 @@ export type Migrations = Record<number, (save: Raw) => Raw>;
 export const MIGRATIONS: Migrations = {
   // Version 1 did not record the board size; it was always 7x9.
   1: (s) => ({ ...s, board: { cols: 7, rows: 9 } }),
+  // Version 3 (Faz 5): stars, map progress, unlocked cells, shop state.
+  2: (s) => {
+    const state = (s.state ?? {}) as Raw;
+    const orders = Array.isArray(state.orders) ? (state.orders as Raw[]) : [];
+    return {
+      ...s,
+      state: {
+        ...state,
+        stars: 0,
+        completedTasks: [],
+        unlockedLocations: [],
+        unlockedCells: [],
+        shopState: { dailyGiftAt: null },
+        orders: orders.map((o) => ({ ...o, rewardStars: starsForVersion2Order(o) })),
+      },
+    };
+  },
 };
+
+/** The star rule as it was when stars arrived; open orders get what a new one would pay. */
+function starsForVersion2Order(order: Raw): number {
+  const reqs = Array.isArray(order.requirements) ? (order.requirements as Raw[]) : [];
+  const highest = Math.max(0, ...reqs.map((r) => Number(r.level) || 0));
+  return highest >= 7 ? 3 : highest >= 5 ? 2 : 1;
+}
 
 export function migrate(
   raw: unknown,

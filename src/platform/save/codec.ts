@@ -29,11 +29,17 @@ const stateSchema = z.object({
       requirements: z.array(z.object({ chainId: z.string(), level: int.min(1) })).min(1),
       rewardCoins: int,
       rewardXp: int,
+      rewardStars: int,
     }),
   ),
   nextOrderId: int,
   maxedChains: z.array(z.string()),
   finalUnlocked: z.boolean(),
+  stars: int,
+  completedTasks: z.array(z.string()),
+  unlockedLocations: z.array(z.string()),
+  unlockedCells: z.array(z.string()),
+  shopState: z.object({ dailyGiftAt: z.number().nullable() }),
 });
 
 const settingsSchema = z.object({

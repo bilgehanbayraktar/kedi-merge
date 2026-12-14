@@ -64,9 +64,16 @@ export class UIScene extends Phaser.Scene {
   private createOrders(): void {
     const { game, bus, assets, now } = this.ctx;
     const items = new ItemRenderer(this, game.content, assets);
-    this.orders = new OrderCards(this, game, assets, items, (id) => {
-      game.deliverOrder(id, now());
-    });
+    this.orders = new OrderCards(
+      this,
+      game,
+      assets,
+      items,
+      (id) => {
+        game.deliverOrder(id, now());
+      },
+      this.ctx.config.features.map === true,
+    );
     const dirty = () => {
       this.ordersDirty = true;
     };
