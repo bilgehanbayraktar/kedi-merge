@@ -64,15 +64,13 @@ export function drawLocation(
       const y = offset + task.slot.y;
       const bought = game.map.isDone(task.id);
       const art = drawDecor(scene, assets, task, x, y, bought);
+      const rect = { x: x - 90, y: y - 70, width: 180, height: 186 };
       if (bought) {
         if (task.id === freshTaskId) popIn(scene, art, popMs);
-        return { rect: { x: 0, y: 0, width: 0, height: 0 }, run: () => {} };
+        return { rect, point: task.slot, run: () => {} };
       }
       drawPrice(scene, assets, task, x, y + 74, game.map.taskStatus(task.id) === 'ok');
-      return {
-        rect: { x: x - 90, y: y - 70, width: 180, height: 186 },
-        run: () => actions.choose(task),
-      };
+      return { rect, point: task.slot, run: () => actions.choose(task) };
     });
 }
 

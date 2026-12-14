@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { assetKeys, type AssetRegistry } from '../../assets/registry';
 import type { Game } from '../../core/game';
-import type { LocationDef } from '../../core/types';
+import type { LocationDef, Point } from '../../core/types';
 import { COLORS, LAYOUT, shade } from '../theme';
 import { dimBackground } from './dim';
 import { Panel } from '../ui/Panel';
@@ -12,6 +12,8 @@ import { MAP_HEIGHT, MAP_WIDTH, NODE_SIZE, nodeRect, type Rect } from './layout'
 export interface Target {
   rect: Rect;
   run: () => void;
+  /** The content position behind it, so the position editor can move it. */
+  point?: Point;
 }
 
 export interface MapActions {
@@ -63,6 +65,7 @@ export function drawMap(
 
     return {
       rect: nodeRect(location.node),
+      point: location.node,
       run: () => (unlocked ? actions.open(location.id) : actions.locked(location)),
     };
   });

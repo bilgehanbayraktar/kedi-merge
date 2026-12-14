@@ -32,8 +32,9 @@ export class AssetLoader {
 
     for (const f of files) {
       if (!scene.textures.exists(f.key)) continue;
-      // Backgrounds are paintings, not pixel art: nearest scaling would make them jagged.
-      if (f.key.startsWith('bg:'))
+      // Backgrounds are paintings, and icons are drawn far below their size: nearest scaling
+      // would make both jagged.
+      if (f.key.startsWith('bg:') || f.key.startsWith('ui:'))
         scene.textures.get(f.key).setFilter(Phaser.Textures.FilterMode.LINEAR);
       registry.add(f.key);
     }

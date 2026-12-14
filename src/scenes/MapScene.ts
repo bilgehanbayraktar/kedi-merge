@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import type { LocationDef, TaskDef } from '../core/types';
+import type { LocationDef, Point, TaskDef } from '../core/types';
+import { createPositionEditor, positionsJson, type PositionEditor } from '../debug/positions';
+import { copyText, openTextDialog } from '../platform/textDialog';
 import { contains, isBetweenBars, mapScrollRange } from '../render/map/layout';
 import { drawLocation } from '../render/map/locationView';
 import { drawMap, type Target } from '../render/map/mapView';
@@ -16,8 +18,16 @@ export class MapScene extends AppScene {
   private targets: Target[] = [];
   private scroll: number | null = null;
   private freshTask: string | null = null;
+  private editor: PositionEditor | null = null;
   private dirty = true;
-  private press: { id: number; x: number; y: number; scroll: number; moved: boolean } | null = null;
+  private press: {
+    id: number;
+    x: number;
+    y: number;
+    scroll: number;
+    moved: boolean;
+    drag?: { point: Point; x: number; y: number };
+  } | null = null;
 
   constructor() {
     super('Map');
@@ -49,6 +59,7 @@ export class MapScene extends AppScene {
         this.input.enabled = !ui.blocked;
       }),
     );
+    if (import.meta.env.DEV) this.addEditor();
     this.input.on('pointerdown', this.onDown, this);
     this.input.on('pointermove', this.onMove, this);
     this.input.on('pointerup', this.onUp, this);
@@ -60,6 +71,32 @@ export class MapScene extends AppScene {
     if (!this.dirty) return;
     this.dirty = false;
     this.render();
+  }
+
+  /** Dev only: drag nodes and slots into place and copy their coordinates. */
+  private addEditor(): void {
+    const { game, ui } = this.ctx;
+    const editor = createPositionEditor(
+      () => {
+        this.dirty = true;
+      },
+      () => {
+        ui.openModal();
+        openTextDialog({
+          title: 'Konumlar',
+          value: positionsJson(game.content.map),
+          readOnly: true,
+          action: 'Kopyala',
+          onAction: async (text) =>
+            (await copyText(text)) ? 'Kopyalandı!' : 'Kopyalanamadı, metni elle seç.',
+          onClose: () => ui.closeModal(),
+        });
+      },
+    );
+    this.editor = editor;
+    this.onScene('sleep', () => editor.setVisible(false));
+    this.onScene('wake', () => editor.setVisible(true));
+    this.own(() => editor.remove());
   }
 
   private render(): void {
@@ -108,12 +145,26 @@ export class MapScene extends AppScene {
   private onDown(p: Phaser.Input.Pointer): void {
     if (this.press || this.ctx.ui.blocked || !isBetweenBars(p.y)) return;
     this.press = { id: p.id, x: p.x, y: p.y, scroll: this.scroll ?? 0, moved: false };
+    const point = this.editor?.active ? this.targetAt(p)?.point : undefined;
+    if (point) this.press.drag = { point, x: point.x, y: point.y };
+  }
+
+  /** Last drawn is on top. */
+  private targetAt(p: Phaser.Input.Pointer): Target | undefined {
+    const y = p.y + this.cameras.main.scrollY;
+    return [...this.targets].reverse().find((t) => contains(t.rect, p.x, y));
   }
 
   private onMove(p: Phaser.Input.Pointer): void {
     const press = this.press;
     if (!press || p.id !== press.id) return;
     if (Math.hypot(p.x - press.x, p.y - press.y) > DRAG_THRESHOLD) press.moved = true;
+    if (press.drag) {
+      press.drag.point.x = Math.round(press.drag.x + p.x - press.x);
+      press.drag.point.y = Math.round(press.drag.y + p.y - press.y);
+      this.dirty = true;
+      return;
+    }
     if (!press.moved || this.location !== null) return;
     const { min, max } = mapScrollRange(this.scale.height);
     this.scroll = Phaser.Math.Clamp(press.scroll - (p.y - press.y), min, max);
@@ -125,11 +176,8 @@ export class MapScene extends AppScene {
     if (!press || p.id !== press.id) return;
     this.press = null;
     if (press.moved || p.wasCanceled || this.ctx.ui.blocked) return;
-    const y = p.y + this.cameras.main.scrollY;
-    // Last drawn is on top.
-    [...this.targets]
-      .reverse()
-      .find((t) => contains(t.rect, p.x, y))
-      ?.run();
+    // A press that did not move is a tap, also while editing (that is how rooms are entered).
+    const target = this.targetAt(p);
+    target?.run();
   }
 }
