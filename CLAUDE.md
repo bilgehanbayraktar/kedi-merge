@@ -133,6 +133,7 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 
 ## Güvenlik
 
+- Final mesajı ekranı kapalı (`features.finalScreen: false`); açmak için `true`. Final koşulu core'da çalışmaya devam eder.
 - `noindex` meta + `public/robots.txt`. Tüm depolama anahtarları `kedi-merge:` önekli (testle korunur).
 - CSP yalnızca üretim derlemesine eklenir (`vite.config.ts`): dış kaynak, inline script (tema betiği hash ile hariç) ve `eval` yasak; yeni bir dış kaynak eklenirse politikayı güncelle. zod `jitless`.
 - Debug paneli ve konum aracı yalnızca dev modda; üretim paketine girmez.

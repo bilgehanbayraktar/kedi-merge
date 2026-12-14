@@ -38,7 +38,7 @@
   },
   "features": {
     "shop": true,
-    "finalScreen": true,
+    "finalScreen": false,
     "map": true,
     "shopV2": true,
     "lockedCells": true,
