@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP) bitti, canlıda. Şimdi Faz 5 (harita, görevler, mağaza v2): M11–M18**, spesifikasyon `SPEC_FAZ5.md`. M11–M16 tamam, M16b (koyu mod) ve M17 tamam, sırada M18. Kafe/bar/balkon dekor sheet'leri gelince ayrı küçük commit olarak eklenir. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
+Durum: **Faz 1 (MVP) bitti, canlıda. Şimdi Faz 5 (harita, görevler, mağaza v2): M11–M18**, spesifikasyon `SPEC_FAZ5.md`. M11–M16 tamam, M16b, M17 ve M18 tamam: Faz 5 bitti. Kafe/bar/balkon dekor sheet'leri gelince ayrı küçük commit olarak eklenir. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
 
 Teknik spesifikasyon ve yol haritası: `SPEC.md` (MVP) ve `SPEC_FAZ5.md` (şu anki faz; çelişirse Faz 5 geçerli). Gerçek final mesajı ve fotoğrafı repoya yazılmaz, yalnızca GitHub secret'ında durur.
 
@@ -96,6 +96,11 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 
 - `shop.json`: `{id, name, tab, type, price, payload, requiresLevel}`; tipler `energy | itemPack | generator | cellUnlock | dailyGift`. `validateContent` kapalı özelliğin ürününü listeden çıkarır (`shopV2`, `lockedCells`, `dailyReward`). Fiyatlar onaylı, üçü de açık. Hiçbir enerji paketi temel paketten (2 coin/enerji) ucuz olmaz.
 - Core: `buyShopItem(id, now, choice?)`, `shopStatus`, `shopPrice` (hücre fiyatı `lockedCells`'ten), `giftWaitMs`, `nextLock`. Yeni event: `GeneratorPlaced`.
+
+## Animasyon ve debug (M18)
+
+- `starFly`, `unlock`, `decorPop`, `popup` süreleri `config.animator.durations`'ta. Kilit kırılması, lokasyon popup'ı kapanınca haritada oynar (`ctx.freshUnlocks`).
+- Debug paneli: yıldız ekle, seviye ayarla (yalnızca yukarı), tüm lokasyonları aç.
 
 ## Konum ayarlama (M17)
 

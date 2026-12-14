@@ -2,7 +2,8 @@ import Phaser from 'phaser';
 import type { LocationDef, Point, TaskDef } from '../core/types';
 import { createPositionEditor, positionsJson, type PositionEditor } from '../debug/positions';
 import { copyText, openTextDialog } from '../platform/textDialog';
-import { contains, isBetweenBars, mapScrollRange } from '../render/map/layout';
+import { contains, isBetweenBars, mapScrollRange, NODE_SIZE } from '../render/map/layout';
+import { breakLock } from '../render/map/lockBreak';
 import { drawLocation } from '../render/map/locationView';
 import { drawMap, type Target } from '../render/map/mapView';
 import { taskPopup } from '../render/map/taskPopup';
@@ -68,9 +69,22 @@ export class MapScene extends AppScene {
 
   override update(): void {
     // Core events fire mid-operation; redraw once per frame instead.
-    if (!this.dirty) return;
-    this.dirty = false;
-    this.render();
+    if (this.dirty) {
+      this.dirty = false;
+      this.render();
+    }
+    this.playUnlocks();
+  }
+
+  /** Once the news has been read and the map is on screen. */
+  private playUnlocks(): void {
+    const { freshUnlocks, ui, game, config } = this.ctx;
+    if (this.location !== null || ui.blocked || freshUnlocks.size === 0) return;
+    for (const id of freshUnlocks) {
+      const node = game.map.location(id)?.node;
+      if (node) breakLock(this, node.x, node.y - NODE_SIZE / 2, config.animator.durations.unlock);
+    }
+    freshUnlocks.clear();
   }
 
   /** Dev only: drag nodes and slots into place and copy their coordinates. */

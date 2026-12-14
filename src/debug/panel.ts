@@ -53,6 +53,24 @@ export const debugActions: Action[] = [
     },
   },
   {
+    label: 'Seviye ayarla',
+    run: ({ game, now }) => {
+      const max = game.content.config.xpThresholds.length + 1;
+      const target = Math.floor(Number(window.prompt(`Hangi seviye? (${game.level}-${max})`)));
+      const needed = game.content.config.xpThresholds[target - 2];
+      if (!(target > game.level) || needed === undefined) return 'Yalnızca yukarı: değişmedi';
+      game.addXp(needed - game.xp, now());
+      return `Seviye: ${game.level}`;
+    },
+  },
+  {
+    label: 'Tüm lokasyonları aç',
+    run: ({ game }) => {
+      game.unlockAllLocations();
+      return 'Hepsi açık';
+    },
+  },
+  {
     label: 'İstenen itemleri ekle',
     run: ({ game }) => {
       const order = game.orders.find((o) => game.matchOrder(o) === null);
@@ -108,7 +126,7 @@ export function openDebugPanel(deps: DebugDeps): void {
     'position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;';
   const box = document.createElement('div');
   box.style.cssText =
-    'width:260px;background:#fff;border-radius:14px;padding:12px;font:14px system-ui,sans-serif;color:#5a3a46;text-align:center;';
+    'width:260px;max-height:92%;overflow:auto;background:#fff;border-radius:14px;padding:12px;font:14px system-ui,sans-serif;color:#5a3a46;text-align:center;';
   const status = document.createElement('div');
   status.style.cssText = 'min-height:18px;';
   const close = () => {

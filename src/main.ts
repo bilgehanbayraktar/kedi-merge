@@ -87,6 +87,7 @@ function start(): void {
     ui,
     theme,
     reopenSettings: false,
+    freshUnlocks: new Set(),
     nav: new Nav(availableTabs(config.features)),
     toast: () => {},
     selection: new Selection(),

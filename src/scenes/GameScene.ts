@@ -4,6 +4,7 @@ import type { Cell } from '../core/types';
 import { cellAt, cellCenter, computeBoard, dropCell, type Board } from '../render/boardLayout';
 import type { EntityView } from '../render/EntityView';
 import { ItemRenderer } from '../render/ItemRenderer';
+import { burst } from '../render/burst';
 import { COLORS, ENTITY_SIZE } from '../render/theme';
 import { confirmPopup } from '../render/ui/Popup';
 import { makeText } from '../render/ui/text';
@@ -223,6 +224,7 @@ export class GameScene extends AppScene {
     for (const [index, cover] of this.locks) {
       if (cellId(index % this.board.cols, Math.floor(index / this.board.cols)) !== id) continue;
       this.locks.delete(index);
+      burst(this, cover.x, cover.y, this.ctx.config.animator.durations.unlock * 1.5, 80, 3);
       this.tweens.add({
         targets: cover,
         alpha: 0,

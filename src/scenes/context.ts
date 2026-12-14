@@ -39,6 +39,8 @@ export interface AppContext {
   theme: ThemeController;
   /** Set while the theme changes from the settings popup, so it can be shown again. */
   reopenSettings: boolean;
+  /** Locations whose lock still has to be seen breaking on the map. */
+  freshUnlocks: Set<string>;
   /** Short on-screen message. Filled by ShellScene. */
   toast: (message: string) => void;
   selection: Selection;

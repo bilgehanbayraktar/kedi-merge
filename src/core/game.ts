@@ -482,11 +482,19 @@ export class Game {
     return 'ok';
   }
 
+  /** Open every location regardless of level (debug). */
+  unlockAllLocations(): void {
+    for (const loc of this.map.locations) this.unlockLocation(loc.id);
+  }
+
   private unlockLocations(): void {
-    for (const loc of this.map.pendingUnlocks()) {
-      this.s.unlockedLocations.push(loc.id);
-      this.bus.emit('LocationUnlocked', { locationId: loc.id });
-    }
+    for (const loc of this.map.pendingUnlocks()) this.unlockLocation(loc.id);
+  }
+
+  private unlockLocation(id: string): void {
+    if (this.s.unlockedLocations.includes(id)) return;
+    this.s.unlockedLocations.push(id);
+    this.bus.emit('LocationUnlocked', { locationId: id });
   }
 
   // ---------- Orders ----------

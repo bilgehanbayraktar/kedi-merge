@@ -4,6 +4,7 @@ import type { ThemePreference } from '../platform/theme';
 import type { Tab } from '../render/nav';
 import { finalPopup } from '../render/ui/dialogs';
 import { Hud } from '../render/ui/Hud';
+import { makeIcon } from '../render/ui/icon';
 import { celebrationPopup, confirmPopup } from '../render/ui/Popup';
 import { settingsPopup } from '../render/ui/settings';
 import { TabBar } from '../render/ui/TabBar';
@@ -86,6 +87,10 @@ export class ShellScene extends AppScene {
     const refresh = () => this.hud.refresh();
     this.listen('CoinsChanged', refresh);
     this.listen('StarsChanged', refresh);
+    if (config.features.map)
+      this.listen('StarsChanged', ({ delta }) => {
+        if (delta > 0) this.flyStars(delta);
+      });
     this.listen('EnergyChanged', refresh);
     this.listen('XpGained', refresh);
     this.listen('LevelUp', refresh);
@@ -141,7 +146,9 @@ export class ShellScene extends AppScene {
     const { game } = this.ctx;
     this.listen('LocationUnlocked', ({ locationId }) => {
       const name = game.map.location(locationId)?.name ?? locationId;
-      this.celebrate('Yeni yer açıldı!', `${name} haritada seni bekliyor.`, 'key');
+      this.celebrate('Yeni yer açıldı!', `${name} haritada seni bekliyor.`, 'key', () =>
+        this.ctx.freshUnlocks.add(locationId),
+      );
     });
     this.listen('LocationCompleted', ({ locationId }) => {
       const location = game.map.location(locationId);
@@ -167,9 +174,36 @@ export class ShellScene extends AppScene {
       this.listen(name, badges);
   }
 
-  private celebrate(title: string, message: string, icon: string): void {
+  private celebrate(title: string, message: string, icon: string, onClose?: () => void): void {
     const { ui, assets } = this.ctx;
-    this.queue.push(() => celebrationPopup(this, ui, assets, { title, message, icon }));
+    this.queue.push(() => celebrationPopup(this, ui, assets, { title, message, icon, onClose }));
+  }
+
+  /** Earned stars travel from where the player tapped to the counter. */
+  private flyStars(count: number): void {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const { assets, config } = this.ctx;
+    const pointer = this.input.activePointer;
+    const from =
+      pointer.x || pointer.y
+        ? { x: pointer.x, y: pointer.y }
+        : { x: this.scale.width / 2, y: this.scale.height / 2 };
+    for (let i = 0; i < Math.min(count, 5); i++) {
+      const star = makeIcon(this, assets, 'star', from.x, from.y, 56).setDepth(1200);
+      this.tweens.add({
+        targets: star,
+        x: this.hud.starTarget.x,
+        y: this.hud.starTarget.y,
+        scale: 0.6,
+        delay: i * 90,
+        duration: config.animator.durations.starFly,
+        ease: 'Cubic.easeIn',
+        onComplete: () => {
+          star.destroy();
+          this.hud.bumpStars();
+        },
+      });
+    }
   }
 
   private showFinal(): void {

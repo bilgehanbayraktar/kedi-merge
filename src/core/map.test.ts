@@ -82,4 +82,12 @@ describe('map', () => {
     expect(game.map.allComplete()).toBe(true);
     expect(game.map.hasAffordableTask()).toBe(false);
   });
+
+  it('can open everything at once for debugging, announcing each only once', () => {
+    const { game, rec } = makeGame();
+    game.unlockAllLocations();
+    game.unlockAllLocations();
+    expect(game.map.isUnlocked('cafe')).toBe(true);
+    expect(rec.count('LocationUnlocked')).toBe(1);
+  });
 });

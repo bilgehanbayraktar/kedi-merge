@@ -3,6 +3,7 @@ import Phaser from 'phaser';
 import { assetKeys, type AssetRegistry } from '../../assets/registry';
 import type { Game } from '../../core/game';
 import type { LocationDef, TaskDef } from '../../core/types';
+import { burst } from '../burst';
 import { COLORS, LAYOUT, shade } from '../theme';
 import { dimBackground } from './dim';
 import { Button } from '../ui/Button';
@@ -130,18 +131,5 @@ function drawPrice(
 function popIn(scene: Phaser.Scene, art: Phaser.GameObjects.Container, ms: number): void {
   art.setScale(0.2);
   scene.tweens.add({ targets: art, scale: 1, duration: ms, ease: 'Back.easeOut' });
-  for (let i = 0; i < 10; i++) {
-    const angle = (i / 10) * Math.PI * 2;
-    const dot = scene.add.circle(art.x, art.y, 9, i % 2 ? COLORS.star : COLORS.accent);
-    scene.tweens.add({
-      targets: dot,
-      x: art.x + Math.cos(angle) * 130,
-      y: art.y + Math.sin(angle) * 110,
-      alpha: 0,
-      scale: 0.3,
-      duration: ms * 1.4,
-      ease: 'Cubic.easeOut',
-      onComplete: () => dot.destroy(),
-    });
-  }
+  burst(scene, art.x, art.y, ms * 1.4, 130);
 }

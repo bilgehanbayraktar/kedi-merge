@@ -151,6 +151,7 @@ export const configSchema = z.object({
       popup: posInt,
       decorPop: posInt,
       unlock: posInt,
+      starFly: posInt,
     }),
   }),
   /** How strongly the dark theme dims backgrounds and placeholders. */

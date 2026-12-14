@@ -59,7 +59,8 @@
       "breathe": 1300,
       "popup": 160,
       "decorPop": 450,
-      "unlock": 400
+      "unlock": 400,
+      "starFly": 600
     }
   },
   "theme": { "darkDim": 0.35 },

@@ -113,6 +113,7 @@ export interface CelebrationOptions {
   /** `ui:*` icon name shown large above the message. */
   icon: string;
   button?: string;
+  onClose?: () => void;
 }
 
 /** Reward, level-up and unlock popups. */
@@ -126,14 +127,9 @@ export function celebrationPopup(
   box.root.add(makeIcon(scene, assets, opts.icon, box.cx, box.top + 160, 120));
   popupText(scene, box, 262, opts.message);
   box.root.add(
-    new Button(
-      scene,
-      box.cx,
-      box.top + box.height - 66,
-      260,
-      74,
-      opts.button ?? 'Harika!',
-      box.close,
-    ),
+    new Button(scene, box.cx, box.top + box.height - 66, 260, 74, opts.button ?? 'Harika!', () => {
+      box.close();
+      opts.onClose?.();
+    }),
   );
 }
