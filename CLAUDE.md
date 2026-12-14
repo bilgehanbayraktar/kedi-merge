@@ -64,7 +64,8 @@ Her milestone sonunda `lint`, `test`, `build` geçmeli ve git commit atılmalı.
 ## Deploy
 
 `main`'e push → `.github/workflows/deploy.yml` (lint, test, build, GitHub Pages). Canlı: https://bilgehanbayraktar.github.io/kedi-merge/
-Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir. 
+Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
+
 - PWA: `vite.config.ts` (manifest, precache). `registerType: 'prompt'` ve hiç sormadan: yeni sürüm bir sonraki açılışta devreye girer. İkonlar `npm run icons` ile `kedi_7` sprite'ından `public/icons/` altına üretilir (commit'li).
 - Final mesajı: `VITE_FINAL_MESSAGE` (workflow `FINAL_MESSAGE` secret'ından alır), yoksa `config.json`'daki genel placeholder. Secret repoyu korur, ama mesaj yayınlanan JS'te okunabilir. Secret değişince workflow yeniden çalıştırılmalı.
 
