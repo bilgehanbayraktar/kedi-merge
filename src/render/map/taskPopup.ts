@@ -20,7 +20,7 @@ export function taskPopup(
   buy: () => void,
 ): void {
   const box = openModal(scene, ui, { title: task.name, height: 560 });
-  box.root.add(drawDecor(scene, assets, task, box.cx, box.top + 180, true));
+  box.root.add(drawDecor(scene, assets, task, box.cx, box.top + 250, true));
 
   const bold = { fontSize: '32px', fontStyle: 'bold' };
   const y = box.top + 310;

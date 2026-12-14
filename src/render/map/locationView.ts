@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { assetKeys, type AssetRegistry } from '../../assets/registry';
 import type { Game } from '../../core/game';
-import type { LocationDef, TaskDef } from '../../core/types';
+import type { LocationDef, SlotDef, TaskDef } from '../../core/types';
 import { burst } from '../burst';
 import { COLORS, LAYOUT, shade } from '../theme';
 import { dimBackground } from './dim';
@@ -10,10 +10,20 @@ import { Button } from '../ui/Button';
 import { makeIcon } from '../ui/icon';
 import { Panel } from '../ui/Panel';
 import { makeText } from '../ui/text';
-import { MAP_HEIGHT, MAP_WIDTH } from './layout';
+import { compareSlots, MAP_WIDTH, ROOM_HEIGHT, roomTop } from './layout';
+import { opaqueSpan } from './opaqueSpan';
 import type { Target } from './mapView';
 
 export const DECOR_SIZE = 160;
+/** Longest painted side of a sprite at scale 1, and where its base sits inside the cell. */
+const CONTENT = 144;
+const BASE_ORIGIN = 0.95;
+const SHADOW_ALPHA = 0.18;
+const SILHOUETTE_ALPHA = 0.45;
+const TAG_WIDTH = 176;
+/** How far below the base of the decor its price tag sits. */
+const TAG_DROP = 22;
+const POPUP_LOOK = { scale: 1, flipX: false, layer: 'wall' } as const;
 
 /** Placeholder rooms until `bg:{id}` paintings exist: wall and floor colours. */
 const ROOMS: Record<string, [number, number]> = {
@@ -37,16 +47,8 @@ export function drawLocation(
   popMs: number,
   actions: LocationActions,
 ): Target[] {
-  const offset = Math.max(0, Math.round((LAYOUT.gameHeight - MAP_HEIGHT) / 2));
-  const [wall, floor] = ROOMS[location.id] ?? [0xfbe4d0, 0xd9ab7e];
-  const room = scene.add.graphics();
-  room.fillStyle(shade(wall), 1).fillRect(0, 0, MAP_WIDTH, offset + 480);
-  room.fillStyle(shade(floor), 1).fillRect(0, offset + 480, MAP_WIDTH, LAYOUT.gameHeight);
-  const bg = assetKeys.bg(location.id);
-  if (assets.has(bg)) {
-    scene.add.image(0, offset, bg).setOrigin(0).setDisplaySize(MAP_WIDTH, MAP_HEIGHT);
-    dimBackground(scene, 0, offset);
-  }
+  const top = roomTop(LAYOUT.tabY);
+  drawRoom(scene, assets, location.id, top);
 
   const tasks = game.map.tasksOf(location.id);
   const done = tasks.filter((t) => game.map.isDone(t.id)).length;
@@ -57,25 +59,69 @@ export function drawLocation(
   }).setOrigin(0.5);
   new Button(scene, 102, 160, 164, 64, '‹ Harita', actions.back);
 
-  // Lower slots are drawn last so they overlap the ones behind them.
-  return [...tasks]
-    .sort((a, b) => a.slot.y - b.slot.y)
-    .map((task) => {
-      const x = task.slot.x;
-      const y = offset + task.slot.y;
-      const bought = game.map.isDone(task.id);
-      const art = drawDecor(scene, assets, task, x, y, bought);
-      const rect = { x: x - 90, y: y - 70, width: 180, height: 186 };
-      if (bought) {
-        if (task.id === freshTaskId) popIn(scene, art, popMs);
-        return { rect, point: task.slot, run: () => {} };
-      }
-      drawPrice(scene, assets, task, x, y + 74, game.map.taskStatus(task.id) === 'ok');
-      return { rect, point: task.slot, run: () => actions.choose(task) };
+  // The last target wins a tap: price tags over silhouettes, silhouettes over bought decor.
+  const owned: Target[] = [];
+  const open: Target[] = [];
+  const tags: Target[] = [];
+  for (const task of [...tasks].sort((a, b) => compareSlots(a.slot, b.slot))) {
+    const { slot } = task;
+    const y = top + slot.y;
+    const bought = game.map.isDone(task.id);
+    const art = drawDecor(scene, assets, task, slot.x, y, bought, slot);
+    const width = Math.max(180, CONTENT * slot.scale);
+    const height = Math.max(130, CONTENT * slot.scale);
+    const rect = { x: slot.x - width / 2, y: y - height, width, height };
+    if (bought) {
+      if (task.id === freshTaskId) popIn(scene, art, popMs);
+      owned.push({ rect, point: slot, run: () => {} });
+      continue;
+    }
+    open.push({ rect, point: slot, run: () => actions.choose(task) });
+  }
+
+  // Price tags go on top of all the decor, so nothing hides what something costs.
+  for (const task of tasks) {
+    if (game.map.isDone(task.id)) continue;
+    const { slot } = task;
+    const y = top + slot.y + TAG_DROP;
+    drawPrice(scene, assets, task, slot.x, y, game.map.taskStatus(task.id) === 'ok');
+    tags.push({
+      rect: { x: slot.x - TAG_WIDTH / 2, y: y - 28, width: TAG_WIDTH, height: 56 },
+      point: slot,
+      run: () => actions.choose(task),
     });
+  }
+  return [...owned, ...open, ...tags];
 }
 
-/** The decor sprite, or a labelled placeholder; faded to a silhouette while not bought. */
+/** The painting, with its top and bottom rows stretched over what it does not cover. */
+function drawRoom(scene: Phaser.Scene, assets: AssetRegistry, id: string, top: number): void {
+  const bg = assetKeys.bg(id);
+  if (!assets.has(bg)) {
+    const [wall, floor] = ROOMS[id] ?? [0xfbe4d0, 0xd9ab7e];
+    const room = scene.add.graphics();
+    room.fillStyle(shade(wall), 1).fillRect(0, 0, MAP_WIDTH, top + 480);
+    room.fillStyle(shade(floor), 1).fillRect(0, top + 480, MAP_WIDTH, LAYOUT.gameHeight);
+    return;
+  }
+  const texture = scene.textures.get(bg);
+  const source = texture.getSourceImage();
+  const edge = (name: string, row: number, y: number, height: number) => {
+    if (height <= 0) return;
+    if (!texture.has(name)) texture.add(name, 0, 0, row, source.width, 1);
+    scene.add.image(0, y, bg, name).setOrigin(0).setDisplaySize(MAP_WIDTH, height);
+  };
+  edge('edge-top', 0, 0, top);
+  edge('edge-bottom', source.height - 1, top + ROOM_HEIGHT, LAYOUT.gameHeight - top - ROOM_HEIGHT);
+  // '__BASE': once the edge frames exist, the default frame would be one of them.
+  scene.add.image(0, top, bg, '__BASE').setOrigin(0).setDisplaySize(MAP_WIDTH, ROOM_HEIGHT);
+  dimBackground(scene, 0, 0, LAYOUT.gameHeight);
+}
+
+/**
+ * The decor sprite, or a labelled placeholder; faded to a silhouette while not bought. `x`/`y` is
+ * the bottom centre.
+ */
 export function drawDecor(
   scene: Phaser.Scene,
   assets: AssetRegistry,
@@ -83,21 +129,27 @@ export function drawDecor(
   x: number,
   y: number,
   bought: boolean,
+  look: { scale: number; flipX: boolean; layer: SlotDef['layer'] } = POPUP_LOOK,
 ): Phaser.GameObjects.Container {
   const box = scene.add.container(x, y);
   const key = assetKeys.decor(task.decorId);
   if (assets.has(key)) {
-    const image = scene.add.image(0, 0, key).setDisplaySize(DECOR_SIZE, DECOR_SIZE);
-    if (!bought) image.setTintFill(COLORS.silhouette).setAlpha(0.3);
+    const image = scene.add
+      .image(0, 0, key)
+      .setOrigin(0.5, BASE_ORIGIN)
+      .setDisplaySize(DECOR_SIZE * look.scale, DECOR_SIZE * look.scale)
+      .setFlipX(look.flipX);
+    if (!bought) image.setTintFill(COLORS.silhouette).setAlpha(SILHOUETTE_ALPHA);
+    else if (look.layer === 'floor') box.add(drawShadow(scene, key, look));
     box.add(image);
     return box;
   }
   const g = scene.add.graphics();
   g.fillStyle(bought ? COLORS.accent : COLORS.silhouette, bought ? 1 : 0.25);
-  g.fillRoundedRect(-60, -50, 120, 110, 24);
-  if (bought) g.lineStyle(6, COLORS.paper, 1).strokeRoundedRect(-60, -50, 120, 110, 24);
+  g.fillRoundedRect(-60, -110, 120, 110, 24);
+  if (bought) g.lineStyle(6, COLORS.paper, 1).strokeRoundedRect(-60, -110, 120, 110, 24);
   box.add(g);
-  const text = makeText(scene, 0, 5, task.name, {
+  const text = makeText(scene, 0, -55, task.name, {
     fontSize: '22px',
     fontStyle: 'bold',
     color: COLORS.textLight,
@@ -108,6 +160,22 @@ export function drawDecor(
   return box;
 }
 
+/** A soft ellipse where the object meets the floor, as wide as what is painted. */
+function drawShadow(
+  scene: Phaser.Scene,
+  key: string,
+  look: { scale: number; flipX: boolean },
+): Phaser.GameObjects.Graphics {
+  const span = opaqueSpan(scene, key);
+  const unit = (DECOR_SIZE * look.scale) / span.width;
+  const centre = ((span.left + span.right) / 2 - span.width / 2) * unit * (look.flipX ? -1 : 1);
+  const width = (span.right - span.left) * unit * 0.9;
+  const height = width * 0.34;
+  const g = scene.add.graphics();
+  g.fillStyle(COLORS.shadow, SHADOW_ALPHA).fillEllipse(centre, -height * 0.4, width, height);
+  return g;
+}
+
 function drawPrice(
   scene: Phaser.Scene,
   assets: AssetRegistry,
@@ -116,7 +184,7 @@ function drawPrice(
   y: number,
   affordable: boolean,
 ): void {
-  new Panel(scene, x - 88, y - 24, 176, 48, {
+  new Panel(scene, x - TAG_WIDTH / 2, y - 24, TAG_WIDTH, 48, {
     radius: 24,
     stroke: affordable ? COLORS.ready : COLORS.panelStroke,
   });
@@ -131,5 +199,5 @@ function drawPrice(
 function popIn(scene: Phaser.Scene, art: Phaser.GameObjects.Container, ms: number): void {
   art.setScale(0.2);
   scene.tweens.add({ targets: art, scale: 1, duration: ms, ease: 'Back.easeOut' });
-  burst(scene, art.x, art.y, ms * 1.4, 130);
+  burst(scene, art.x, art.y - 60, ms * 1.4, 130);
 }

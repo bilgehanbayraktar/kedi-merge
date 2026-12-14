@@ -85,6 +85,14 @@ export interface Point {
   x: number;
   y: number;
 }
+/** Where and how a piece of decor stands in its room. */
+export interface SlotDef extends Point {
+  /** `x`/`y` is the bottom centre of the sprite, so scaling keeps it standing in place. */
+  scale: number;
+  flipX: boolean;
+  /** `ground` lies under everything (rugs), `wall` hangs, `floor` stands and overlaps by `y`. */
+  layer: 'ground' | 'floor' | 'wall';
+}
 export interface LocationDef {
   id: string;
   name: string;
@@ -102,8 +110,8 @@ export interface TaskDef {
   costStars: number;
   costCoins: number;
   decorId: string;
-  /** Where the decor stands in the location's background. */
-  slot: Point;
+  /** In the coordinates of the location's 720x960 background. */
+  slot: SlotDef;
 }
 export interface MapDef {
   locations: LocationDef[];

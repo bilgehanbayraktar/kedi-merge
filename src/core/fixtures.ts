@@ -11,7 +11,7 @@ const task = (id: string, locationId: string, costStars: number, costCoins: numb
   costStars,
   costCoins,
   decorId: id,
-  slot: { x: 0, y: 0 },
+  slot: { x: 0, y: 0, scale: 1, flipX: false, layer: 'floor' as const },
 });
 
 /** Small content set for tests (independent from src/data). */

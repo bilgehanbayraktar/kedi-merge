@@ -9,7 +9,7 @@ export function positionsJson(map: MapDef): string {
   return JSON.stringify(
     {
       nodes: Object.fromEntries(map.locations.map((l) => [l.id, round(l.node)])),
-      slots: Object.fromEntries(map.tasks.map((t) => [t.id, round(t.slot)])),
+      slots: Object.fromEntries(map.tasks.map((t) => [t.id, { ...t.slot, ...round(t.slot) }])),
     },
     null,
     1,

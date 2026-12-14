@@ -101,7 +101,11 @@ export const mapSchema = z.object({
         costStars: posInt,
         costCoins: count,
         decorId: id,
-        slot: point,
+        slot: point.extend({
+          scale: z.number().positive().default(1),
+          flipX: z.boolean().default(false),
+          layer: z.enum(['ground', 'floor', 'wall']).default('floor'),
+        }),
       }),
     )
     .min(1),

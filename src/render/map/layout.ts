@@ -7,6 +7,23 @@ export const MAP_HEIGHT = 1280;
 /** Height the top bar covers. */
 export const HUD_COVER = 104;
 export const NODE_SIZE = 192;
+/** Height of a location's background painting (as wide as the map). */
+export const ROOM_HEIGHT = 960;
+
+/** Screen y of a room painting: centred in what the top bar and the tab bar leave free. */
+export function roomTop(tabY: number): number {
+  return Math.round(HUD_COVER + (tabY - HUD_COVER - ROOM_HEIGHT) / 2);
+}
+
+const LAYER_ORDER = { ground: 0, wall: 1, floor: 2 };
+
+/** Drawing order of decor: rugs, then what hangs on the walls, then what stands, back to front. */
+export function compareSlots(
+  a: { layer: keyof typeof LAYER_ORDER; y: number },
+  b: { layer: keyof typeof LAYER_ORDER; y: number },
+): number {
+  return LAYER_ORDER[a.layer] - LAYER_ORDER[b.layer] || a.y - b.y;
+}
 
 /**
  * Camera scroll limits of the map. At `max` (where the map opens) the bottom of the painting sits

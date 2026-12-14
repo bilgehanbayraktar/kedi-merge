@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP) bitti, canlıda. Şimdi Faz 5 (harita, görevler, mağaza v2): M11–M18**, spesifikasyon `SPEC_FAZ5.md`. M11–M16 tamam, M16b, M17 ve M18 tamam: Faz 5 bitti. Kafe/bar/balkon dekor sheet'leri gelince ayrı küçük commit olarak eklenir. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
+Durum: **Faz 1 (MVP) bitti, canlıda. Şimdi Faz 5 (harita, görevler, mağaza v2): M11–M18**, spesifikasyon `SPEC_FAZ5.md`. M11–M16 tamam, M16b, M17 ve M18 tamam: Faz 5 bitti. Tüm dekor ve lokasyon arka planları eklendi. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
 
 Teknik spesifikasyon ve yol haritası: `SPEC.md` (MVP) ve `SPEC_FAZ5.md` (şu anki faz; çelişirse Faz 5 geçerli). Gerçek final mesajı ve fotoğrafı repoya yazılmaz, yalnızca GitHub secret'ında durur.
 
@@ -83,10 +83,16 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 
 ## Harita ekranları (M14)
 
-- `MapScene` iki görünüm çizer (harita / lokasyon), `src/render/map/`. Harita 720×1280 `bg:harita` üzerinde dikey kayar, alttan (Ev) açılır. Düğüm konumu = kaidenin alt-orta noktası (`map.json` `node`); slotlar arka plan koordinatında.
+- `MapScene` iki görünüm çizer (harita / lokasyon), `src/render/map/`. Harita 720×1280 `bg:harita` üzerinde dikey kayar, alttan (Ev) açılır. Düğüm konumu = kaidenin alt-orta noktası (`map.json` `node`); slotlar lokasyon arka planı koordinatında.
 - Kutlama popup'ları `ShellScene` kuyruğundan sırayla açılır.
-- Sprite klasörleri: `map/` (192), `decor/` (160), `backgrounds/` (720×1280, lineer filtre), `ui/` yeni ikonlar 96. Kafe/bar/balkon dekorları ve lokasyon arka planları henüz yok (placeholder).
+- Sprite klasörleri: `map/` (192), `decor/` (160), `backgrounds/` (harita 720×1280, odalar 720×960, lineer filtre), `ui/` yeni ikonlar 96. Tüm lokasyon dekorları ve arka planları hazır.
 - Komutlar: `slice_sheet.py ... --dilate 0.02` (yeni sheet'lerde nesneler birbirine yakın). `ev_lamba` pembe hüzme yüzünden `--tolerance 180` çalıştırmasından alındı (diğer dekorlar varsayılan 110). `tools/make_ui_art.py` harita arka planını üretir. `ui:xp` `ikon.jpeg`'den gelen pembe yıldızdır.
+
+## Lokasyon sahneleri
+
+- Arka planlar `backgrounds/{lokasyon}.png` 720×960 (kaynak `tools/backgrounds/`), HUD ile tab bar arasında ortalanır (`roomTop`); boşluk üst/alt piksel satırı uzatılarak dolar. Frame eklenen dokuda resmi `'__BASE'` ile iste.
+- `map.json` `slot`: `x/y` sprite'ın **alt-orta** noktası (arka plan koordinatı), `scale`, `flipX`, `layer` (`ground` halı → `wall` asılı → `floor` y sırasıyla). Gölge yalnızca satın alınmış `floor` dekorlarda.
+- `tools/.venv/bin/python tools/room_overlay.py` → `tools/out/rooms.png`: tüm dekorlar yerinde, slot ayarlamak için (çizim matematiği `locationView.ts` ile aynı).
 
 ## Kilitli hücreler (M15)
 
