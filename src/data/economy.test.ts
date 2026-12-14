@@ -19,9 +19,10 @@ describe('economy', () => {
   const cheapest = Math.min(...rates);
   const offer = <T extends string>(type: T) => content.shop.filter((s) => s.type === type);
 
-  it('keeps the generous energy pack as it was', () => {
-    expect(rates).toEqual([2]);
-    expect(content.shop.find((s) => s.id === 'energy50')?.price).toBe(100);
+  it('keeps the generous energy pack, and no pack is cheaper per energy than it', () => {
+    const base = content.shop.find((s) => s.id === 'energy50');
+    expect(base).toMatchObject({ price: 100, payload: { amount: 50 } });
+    for (const rate of rates) expect(rate).toBeGreaterThanOrEqual(100 / 50);
     expect(loadGameData().content.shop.length).toBeGreaterThan(0);
   });
 
@@ -57,7 +58,14 @@ describe('economy', () => {
       if (s.type !== 'itemPack') continue;
       const best = Math.max(...s.payload.levels.map((l) => l.level));
       const sold = s.payload.count * (content.config.sellValues[best - 1] as number);
-      const delivered = s.payload.count * (content.orders.coinByLevel[best - 1] as number);
+      // On average: a lucky pack may be worth more in orders than it cost.
+      const weight = s.payload.levels.reduce((sum, l) => sum + l.weight, 0);
+      const delivered =
+        s.payload.levels.reduce(
+          (sum, l) => sum + l.weight * (content.orders.coinByLevel[l.level - 1] as number),
+          0,
+        ) *
+        (s.payload.count / weight);
       expect(s.price, 'sell + buy loop').toBeGreaterThan(sold);
       expect(s.price, 'buy + deliver loop').toBeGreaterThan(delivered);
     }

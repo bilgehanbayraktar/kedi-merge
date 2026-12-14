@@ -135,7 +135,7 @@ export class ShopScene extends Phaser.Scene {
       case 'itemPack':
         return `Seçtiğin zincirden ${item.payload.count} eşya.`;
       case 'generator':
-        return 'Tahtaya bir üretici daha koyar.';
+        return 'Tahtaya bir tane daha.';
       case 'cellUnlock':
         return 'Sıradaki kilitli hücreyi açar.';
       case 'dailyGift':
@@ -156,8 +156,19 @@ export class ShopScene extends Phaser.Scene {
       return;
     }
     const icon =
-      item.type === 'energy' ? 'energy_pack_s' : item.type === 'cellUnlock' ? 'key' : 'gift';
+      item.type === 'energy'
+        ? this.isBigPack(item.payload.amount)
+          ? 'energy_pack_l'
+          : 'energy_pack_s'
+        : item.type === 'cellUnlock'
+          ? 'key'
+          : 'gift';
     makeIcon(this, assets, icon, x, y, 92);
+  }
+
+  /** Every pack above the smallest one gets the big sack. */
+  private isBigPack(amount: number): boolean {
+    return this.ctx.game.content.shop.some((s) => s.type === 'energy' && s.payload.amount < amount);
   }
 
   private buy(item: ShopItemDef): void {

@@ -9,11 +9,20 @@
     "requiresLevel": 1
   },
   {
+    "id": "energy150",
+    "name": "+150 Enerji",
+    "tab": "energy",
+    "type": "energy",
+    "price": 300,
+    "payload": { "amount": 150 },
+    "requiresLevel": 1
+  },
+  {
     "id": "item_pack",
     "name": "Eşya Paketi",
     "tab": "resources",
     "type": "itemPack",
-    "price": 30,
+    "price": 15,
     "payload": {
       "count": 3,
       "levels": [

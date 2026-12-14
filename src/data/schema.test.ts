@@ -188,16 +188,16 @@ describe('locked cells', () => {
 });
 
 describe('shop.json checks', () => {
-  it('offers only the energy pack while the new shop is off', () => {
+  it('offers only the energy packs while the new shop is off', () => {
     const raw = fresh();
     any(raw.config).features.shopV2 = false;
-    expect(validateContent(raw).content.shop.map((s) => s.id)).toEqual(['energy50']);
+    expect(validateContent(raw).content.shop.map((s) => s.id)).toEqual(['energy50', 'energy150']);
   });
 
   it('rejects unknown types, free goods and impossible pack levels', () => {
     expect(problems((r) => (any(r.shop)[0].type = 'loot'))[0]).toMatch(/^shop\.json/);
     expect(problems((r) => (any(r.shop)[0].price = 0)).join()).toMatch(/price: must be positive/);
-    expect(problems((r) => (any(r.shop)[1].payload.levels[0].level = 9)).join()).toMatch(
+    expect(problems((r) => (any(r.shop)[2].payload.levels[0].level = 9)).join()).toMatch(
       /shortest chain/,
     );
   });

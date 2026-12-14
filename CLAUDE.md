@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP) bitti, canlıda. Şimdi Faz 5 (harita, görevler, mağaza v2): M11–M18**, spesifikasyon `SPEC_FAZ5.md`. M11–M16 tamam (M16 fiyat onayı bekliyor), sırada M17. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
+Durum: **Faz 1 (MVP) bitti, canlıda. Şimdi Faz 5 (harita, görevler, mağaza v2): M11–M18**, spesifikasyon `SPEC_FAZ5.md`. M11–M16 tamam, sırada M16b (koyu mod) ve M17. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
 
 Teknik spesifikasyon ve yol haritası: `SPEC.md` (MVP) ve `SPEC_FAZ5.md` (şu anki faz; çelişirse Faz 5 geçerli). Gerçek final mesajı ve fotoğrafı repoya yazılmaz, yalnızca GitHub secret'ında durur.
 
@@ -85,16 +85,16 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 - `MapScene` iki görünüm çizer (harita / lokasyon), `src/render/map/`. Harita 720×1280 `bg:harita` üzerinde dikey kayar, alttan (Ev) açılır. Düğüm konumu = kaidenin alt-orta noktası (`map.json` `node`); slotlar arka plan koordinatında.
 - Kutlama popup'ları `ShellScene` kuyruğundan sırayla açılır.
 - Sprite klasörleri: `map/` (192), `decor/` (160), `backgrounds/` (720×1280, lineer filtre), `ui/` yeni ikonlar 96. Kafe/bar/balkon dekorları ve lokasyon arka planları henüz yok (placeholder).
-- Komutlar: `slice_sheet.py ... --dilate 0.02` (yeni sheet'lerde nesneler birbirine yakın). `ev_lamba` pembe hüzme yüzünden `--tolerance 180` çalıştırmasından alındı (diğer dekorlar varsayılan 110). `tools/make_ui_art.py` XP rozetini ve harita arka planını üretir.
+- Komutlar: `slice_sheet.py ... --dilate 0.02` (yeni sheet'lerde nesneler birbirine yakın). `ev_lamba` pembe hüzme yüzünden `--tolerance 180` çalıştırmasından alındı (diğer dekorlar varsayılan 110). `tools/make_ui_art.py` harita arka planını üretir. `ui:xp` `ikon.jpeg`'den gelen pembe yıldızdır.
 
 ## Kilitli hücreler (M15)
 
-- `config.json` → `board.lockedCells` (`cell:[c,r]`, `unlockLevel`, `coinCost`); `features.lockedCells` kapalıysa `validateContent` listeyi boşaltır (değerler onay bekliyor, şimdilik kapalı).
+- `config.json` → `board.lockedCells` (`cell:[c,r]`, `unlockLevel`, `coinCost`); `features.lockedCells` kapalıysa `validateContent` listeyi boşaltır (değerler onaylı, açık).
 - Kilit `Cell` türü değil: `game.lockAt(i)` (config eksi `unlockedCells`). Core kilitli hücreye taşımaz/spawn etmez; `unlockCell("c_r")`. Eski kayıtta dolu olan hücre açık sayılır (item kaybolmaz).
 
 ## Mağaza v2 (M16)
 
-- `shop.json`: `{id, name, tab, type, price, payload, requiresLevel}`; tipler `energy | itemPack | generator | cellUnlock | dailyGift`. `validateContent` kapalı özelliğin ürününü listeden çıkarır (`shopV2`, `lockedCells`, `dailyReward`). Fiyatlar onay bekliyor; üç flag kapalı.
+- `shop.json`: `{id, name, tab, type, price, payload, requiresLevel}`; tipler `energy | itemPack | generator | cellUnlock | dailyGift`. `validateContent` kapalı özelliğin ürününü listeden çıkarır (`shopV2`, `lockedCells`, `dailyReward`). Fiyatlar onaylı, üçü de açık. Hiçbir enerji paketi temel paketten (2 coin/enerji) ucuz olmaz.
 - Core: `buyShopItem(id, now, choice?)`, `shopStatus`, `shopPrice` (hücre fiyatı `lockedCells`'ten), `giftWaitMs`, `nextLock`. Yeni event: `GeneratorPlaced`.
 
 ## Sekmeler ve kabuk (M11)
