@@ -1,0 +1,133 @@
+import Phaser from 'phaser';
+import type { LocationDef, TaskDef } from '../core/types';
+import { contains, isBetweenBars, mapScrollRange } from '../render/map/layout';
+import { drawLocation } from '../render/map/locationView';
+import { drawMap, type Target } from '../render/map/mapView';
+import { taskPopup } from '../render/map/taskPopup';
+import { getContext, type AppContext } from './context';
+
+/** Pointer travel (game px) after which a press scrolls instead of tapping. */
+const DRAG_THRESHOLD = 14;
+
+/** The map tab: the overview, or one location's room. */
+export class MapScene extends Phaser.Scene {
+  private ctx!: AppContext;
+  /** Location being looked at; null shows the map. */
+  private location: string | null = null;
+  private targets: Target[] = [];
+  private scroll = 0;
+  private freshTask: string | null = null;
+  private dirty = true;
+  private press: { id: number; x: number; y: number; scroll: number; moved: boolean } | null = null;
+
+  constructor() {
+    super('Map');
+  }
+
+  create(): void {
+    this.ctx = getContext(this);
+    const { bus, ui } = this.ctx;
+    // Opens at the bottom, where the first location is.
+    this.scroll = mapScrollRange(this.scale.height).max;
+
+    const redraw = () => {
+      this.dirty = true;
+    };
+    for (const name of [
+      'StarsChanged',
+      'CoinsChanged',
+      'TaskCompleted',
+      'LocationUnlocked',
+    ] as const)
+      bus.on(name, redraw);
+    this.events.on('wake', redraw);
+    this.events.on('sleep', () => {
+      this.press = null;
+    });
+    ui.onChange(() => {
+      this.input.enabled = !ui.blocked;
+    });
+    this.input.on('pointerdown', this.onDown, this);
+    this.input.on('pointermove', this.onMove, this);
+    this.input.on('pointerup', this.onUp, this);
+    this.input.on('pointerupoutside', this.onUp, this);
+  }
+
+  override update(): void {
+    // Core events fire mid-operation; redraw once per frame instead.
+    if (!this.dirty) return;
+    this.dirty = false;
+    this.render();
+  }
+
+  private render(): void {
+    const { game, assets, config } = this.ctx;
+    this.tweens.killAll();
+    this.children.removeAll(true);
+    const location = this.location === null ? undefined : game.map.location(this.location);
+    if (!location) {
+      this.cameras.main.scrollY = this.scroll;
+      this.targets = drawMap(this, game, assets, {
+        open: (id) => this.show(id),
+        locked: (l) => this.sayLocked(l),
+      });
+      return;
+    }
+    this.cameras.main.scrollY = 0;
+    this.targets = drawLocation(
+      this,
+      game,
+      assets,
+      location,
+      this.freshTask,
+      config.animator.durations.decorPop,
+      { back: () => this.show(null), choose: (task) => this.choose(task) },
+    );
+    this.freshTask = null;
+  }
+
+  private show(location: string | null): void {
+    this.location = location;
+    this.dirty = true;
+  }
+
+  private sayLocked(location: LocationDef): void {
+    this.ctx.toast(`${location.name}: Seviye ${location.unlockLevel} olunca açılır`);
+  }
+
+  private choose(task: TaskDef): void {
+    const { game, assets, ui, now } = this.ctx;
+    taskPopup(this.scene.get('Shell'), ui, assets, game, task, () => {
+      this.freshTask = task.id;
+      game.completeTask(task.id, now());
+    });
+  }
+
+  private onDown(p: Phaser.Input.Pointer): void {
+    if (this.press || this.ctx.ui.blocked || !isBetweenBars(p.y)) return;
+    this.press = { id: p.id, x: p.x, y: p.y, scroll: this.scroll, moved: false };
+  }
+
+  private onMove(p: Phaser.Input.Pointer): void {
+    const press = this.press;
+    if (!press || p.id !== press.id) return;
+    if (Math.hypot(p.x - press.x, p.y - press.y) > DRAG_THRESHOLD) press.moved = true;
+    if (!press.moved || this.location !== null) return;
+    const { min, max } = mapScrollRange(this.scale.height);
+    this.scroll = Phaser.Math.Clamp(press.scroll - (p.y - press.y), min, max);
+    this.cameras.main.scrollY = this.scroll;
+  }
+
+  private onUp(p: Phaser.Input.Pointer): void {
+    const press = this.press;
+    if (!press || p.id !== press.id) return;
+    this.press = null;
+    if (press.moved || p.wasCanceled || this.ctx.ui.blocked) return;
+    const y = p.y + this.cameras.main.scrollY;
+    // Last drawn is on top.
+    [...this.targets]
+      .reverse()
+      .find((t) => contains(t.rect, p.x, y))
+      ?.run();
+  }
+}

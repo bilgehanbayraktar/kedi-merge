@@ -16,6 +16,7 @@ import { UiState } from './render/ui/UiState';
 import { BootScene } from './scenes/BootScene';
 import { Selection, setContext } from './scenes/context';
 import { GameScene } from './scenes/GameScene';
+import { MapScene } from './scenes/MapScene';
 import { ShellScene } from './scenes/ShellScene';
 import { ShopScene } from './scenes/ShopScene';
 import { UIScene } from './scenes/UIScene';
@@ -58,7 +59,7 @@ function start(): void {
     roundPixels: true,
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
     // Later entries draw on top.
-    scene: [BootScene, GameScene, UIScene, ShopScene, ShellScene],
+    scene: [BootScene, GameScene, UIScene, MapScene, ShopScene, ShellScene],
   });
   setContext(phaser, {
     game,

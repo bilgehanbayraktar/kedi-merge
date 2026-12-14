@@ -24,7 +24,7 @@
   "features": {
     "shop": true,
     "finalScreen": true,
-    "map": false,
+    "map": true,
     "shopV2": false,
     "lockedCells": false,
     "dailyReward": false
@@ -42,7 +42,8 @@
       "press": 100,
       "shake": 110,
       "breathe": 1300,
-      "popup": 160
+      "popup": 160,
+      "decorPop": 450
     }
   },
   "hintText": "Aynı iki şeyi üst üste sürükle!",

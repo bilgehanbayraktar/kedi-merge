@@ -73,12 +73,19 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 - `main.ts` `AppContext`'i (`src/scenes/context.ts`: game, bus, config, animator, ui, selection, assets) kurar; sahneler `getContext(this)` ile okur.
 - `GameScene` tahtayı çizer, sürükle/dokun girdisini core çağrısına çevirir, görselleri yalnızca domain event'leriyle günceller. `UIScene` sipariş kartları ve bilgi çubuğu + "Sat".
 - `GameScene`'de `setGlobalTopOnly(false)` gerekli: yoksa HUD butonunun üstünde bırakılan sürükleme tahtaya ulaşmaz.
-- Item (128px), üretici (128px, `--fill 1.0`) ve UI ikonu (64px: coin, energy, xp) sprite'ları hazır; karakter portreleri (128px: ipek, bilgehan, domino; `--fill 1.0 --colors 48`) hazır. Ekrandaki siparişlerde karakter tekrar etmez; eski kayıttaki karakterleri `fitCharacters` dönüştürür.
+- Item (128px), üretici (128px, `--fill 1.0`) ve UI ikonu (coin, energy 64px; xp ve sonrakiler 96px) sprite'ları hazır; karakter portreleri (128px: ipek, bilgehan, domino; `--fill 1.0 --colors 48`) hazır. Ekrandaki siparişlerde karakter tekrar etmez; eski kayıttaki karakterleri `fitCharacters` dönüştürür.
 
 ## Harita (M13)
 
 - `src/data/map.json`: `locations` (unlockLevel, node, reward) ve `tasks` (costStars, costCoins, decorId, slot). `src/core/map.ts` `MapProgress` salt okur; değişiklik `game.completeTask(id, now)` ile. Lokasyon seviye atlayınca açılır; yeni/yüklenen oyunda sessizce eşitlenir.
 - `src/data/mapEconomy.test.ts` gerçek core'da sipariş oynatıp lokasyon başına sipariş/coin/enerji tahminini raporlar; maliyet değiştirirken bunu geçir.
+
+## Harita ekranları (M14)
+
+- `MapScene` iki görünüm çizer (harita / lokasyon), `src/render/map/`. Harita 720×1280 `bg:harita` üzerinde dikey kayar, alttan (Ev) açılır. Düğüm konumu = kaidenin alt-orta noktası (`map.json` `node`); slotlar arka plan koordinatında.
+- Kutlama popup'ları `ShellScene` kuyruğundan sırayla açılır.
+- Sprite klasörleri: `map/` (192), `decor/` (160), `backgrounds/` (720×1280, lineer filtre), `ui/` yeni ikonlar 96. Kafe/bar/balkon dekorları ve lokasyon arka planları henüz yok (placeholder).
+- Komutlar: `slice_sheet.py ... --dilate 0.02` (yeni sheet'lerde nesneler birbirine yakın). `ev_lamba` pembe hüzme yüzünden `--tolerance 180` çalıştırmasından alındı (diğer dekorlar varsayılan 110). `tools/make_ui_art.py` XP rozetini ve harita arka planını üretir.
 
 ## Sekmeler ve kabuk (M11)
 

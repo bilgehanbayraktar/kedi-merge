@@ -111,6 +111,7 @@ export const configSchema = z.object({
       shake: posInt,
       breathe: posInt,
       popup: posInt,
+      decorPop: posInt,
     }),
   }),
   hintText: z.string(),

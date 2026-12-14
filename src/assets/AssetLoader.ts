@@ -1,4 +1,4 @@
-import type Phaser from 'phaser';
+import Phaser from 'phaser';
 import { AssetRegistry, filesFromManifest, type SpriteManifest } from './registry';
 
 /**
@@ -30,7 +30,13 @@ export class AssetLoader {
       scene.load.start();
     });
 
-    for (const f of files) if (scene.textures.exists(f.key)) registry.add(f.key);
+    for (const f of files) {
+      if (!scene.textures.exists(f.key)) continue;
+      // Backgrounds are paintings, not pixel art: nearest scaling would make them jagged.
+      if (f.key.startsWith('bg:'))
+        scene.textures.get(f.key).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      registry.add(f.key);
+    }
     return registry;
   }
 }

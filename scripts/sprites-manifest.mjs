@@ -17,6 +17,9 @@ const manifest = {
   generators: scan('generators'),
   ui: scan('ui'),
   characters: scan('characters'),
+  map: scan('map'),
+  decor: scan('decor'),
+  backgrounds: scan('backgrounds'),
 };
 writeFileSync(join(root, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(

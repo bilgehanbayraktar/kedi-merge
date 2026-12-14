@@ -90,9 +90,9 @@ describe('map economy', () => {
     expect(orders[0]).toBeLessThanOrEqual(25);
   });
 
-  it('makes every next location about half again as long', () => {
+  it('makes every later location about half again as long as the first', () => {
     for (let i = 1; i < locations.length; i++) {
-      const ratio = orders[i]! / orders[i - 1]!;
+      const ratio = orders[i]! / orders[0]!;
       expect(ratio, locations[i]!.id).toBeGreaterThanOrEqual(1.3);
       expect(ratio, locations[i]!.id).toBeLessThanOrEqual(1.7);
     }

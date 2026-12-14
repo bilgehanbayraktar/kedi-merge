@@ -14,7 +14,7 @@ Birleştir → sipariş teslim et → coin + XP + yıldız → yıldızla (ve bi
 
 ## 3. İçerik (varsayılan, hepsi JSON'da)
 Lokasyonlar (id, ad, açılış seviyesi): `ev` Ev (1), `kafe` Kafe (3), `bar` Bar (6), `balkon` Balkon (9). Her birinde 5 dekor görevi:
-- ev: koltuk, hali, lamba, bitki, tirmanma
+- ev: koltuk, sehpa, hali, bitki, lamba
 - kafe: tezgah, masa, vitrin, makine, tabela
 - bar: fici, tabure, disko, dart, neon
 - balkon: sandalye, hamak, isik, mangal, saksi

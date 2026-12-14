@@ -4,6 +4,9 @@ export interface SpriteManifest {
   generators: string[];
   ui: string[];
   characters: string[];
+  map: string[];
+  decor: string[];
+  backgrounds: string[];
 }
 
 export const assetKeys = {
@@ -11,6 +14,9 @@ export const assetKeys = {
   generator: (id: string) => `generator:${id}`,
   ui: (name: string) => `ui:${name}`,
   char: (id: string) => `char:${id}`,
+  map: (id: string) => `map:${id}`,
+  decor: (id: string) => `decor:${id}`,
+  bg: (id: string) => `bg:${id}`,
 };
 
 export interface SpriteFile {
@@ -19,7 +25,8 @@ export interface SpriteFile {
   path: string;
 }
 
-/** Convention: items/{chainId}_{level}.png, generators/{id}.png, ui/{name}.png, characters/{id}.png */
+/** Convention: items/{chainId}_{level}.png, generators/{id}.png, ui/{name}.png, characters/{id}.png,
+ * map/{id}.png, decor/{id}.png, backgrounds/{id}.png */
 export function filesFromManifest(m: Partial<SpriteManifest>): SpriteFile[] {
   const files: SpriteFile[] = [];
   for (const name of m.items ?? []) {
@@ -35,6 +42,10 @@ export function filesFromManifest(m: Partial<SpriteManifest>): SpriteFile[] {
   for (const n of m.ui ?? []) files.push({ key: assetKeys.ui(n), path: `ui/${n}.png` });
   for (const n of m.characters ?? [])
     files.push({ key: assetKeys.char(n), path: `characters/${n}.png` });
+  for (const n of m.map ?? []) files.push({ key: assetKeys.map(n), path: `map/${n}.png` });
+  for (const n of m.decor ?? []) files.push({ key: assetKeys.decor(n), path: `decor/${n}.png` });
+  for (const n of m.backgrounds ?? [])
+    files.push({ key: assetKeys.bg(n), path: `backgrounds/${n}.png` });
   return files;
 }
 

@@ -38,11 +38,34 @@
   "ui": [
     "coin",
     "energy",
+    "energy_pack_l",
+    "energy_pack_s",
+    "gift",
+    "key",
+    "star",
+    "tab_harita",
+    "tab_oyun",
     "xp"
   ],
   "characters": [
     "bilgehan",
     "domino",
     "ipek"
+  ],
+  "map": [
+    "balkon",
+    "bar",
+    "ev",
+    "kafe"
+  ],
+  "decor": [
+    "ev_bitki",
+    "ev_hali",
+    "ev_koltuk",
+    "ev_lamba",
+    "ev_sehpa"
+  ],
+  "backgrounds": [
+    "harita"
   ]
 }

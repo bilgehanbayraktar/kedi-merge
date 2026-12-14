@@ -4,28 +4,28 @@
       "id": "ev",
       "name": "Ev",
       "unlockLevel": 1,
-      "node": { "x": 200, "y": 960 },
+      "node": { "x": 362, "y": 1125 },
       "reward": { "coins": 100, "energy": 50 }
     },
     {
       "id": "kafe",
       "name": "Kafe",
       "unlockLevel": 3,
-      "node": { "x": 520, "y": 750 },
+      "node": { "x": 233, "y": 830 },
       "reward": { "coins": 300, "energy": 100 }
     },
     {
       "id": "bar",
       "name": "Bar",
       "unlockLevel": 6,
-      "node": { "x": 200, "y": 540 },
+      "node": { "x": 488, "y": 600 },
       "reward": { "coins": 1000, "energy": 100 }
     },
     {
       "id": "balkon",
       "name": "Balkon",
       "unlockLevel": 9,
-      "node": { "x": 520, "y": 330 },
+      "node": { "x": 360, "y": 360 },
       "reward": { "coins": 2000, "energy": 100 }
     }
   ],
@@ -37,7 +37,16 @@
       "costStars": 3,
       "costCoins": 10,
       "decorId": "ev_koltuk",
-      "slot": { "x": 190, "y": 430 }
+      "slot": { "x": 230, "y": 520 }
+    },
+    {
+      "id": "ev_sehpa",
+      "locationId": "ev",
+      "name": "Sehpa",
+      "costStars": 4,
+      "costCoins": 15,
+      "decorId": "ev_sehpa",
+      "slot": { "x": 350, "y": 760 }
     },
     {
       "id": "ev_hali",
@@ -46,16 +55,7 @@
       "costStars": 4,
       "costCoins": 15,
       "decorId": "ev_hali",
-      "slot": { "x": 530, "y": 450 }
-    },
-    {
-      "id": "ev_lamba",
-      "locationId": "ev",
-      "name": "Lamba",
-      "costStars": 4,
-      "costCoins": 15,
-      "decorId": "ev_lamba",
-      "slot": { "x": 360, "y": 650 }
+      "slot": { "x": 375, "y": 940 }
     },
     {
       "id": "ev_bitki",
@@ -64,16 +64,16 @@
       "costStars": 5,
       "costCoins": 20,
       "decorId": "ev_bitki",
-      "slot": { "x": 180, "y": 880 }
+      "slot": { "x": 590, "y": 560 }
     },
     {
-      "id": "ev_tirmanma",
+      "id": "ev_lamba",
       "locationId": "ev",
-      "name": "Tırmanma Ağacı",
+      "name": "Lamba",
       "costStars": 6,
       "costCoins": 20,
-      "decorId": "ev_tirmanma",
-      "slot": { "x": 540, "y": 900 }
+      "decorId": "ev_lamba",
+      "slot": { "x": 100, "y": 800 }
     },
     {
       "id": "kafe_tezgah",
@@ -82,7 +82,7 @@
       "costStars": 6,
       "costCoins": 60,
       "decorId": "kafe_tezgah",
-      "slot": { "x": 190, "y": 430 }
+      "slot": { "x": 190, "y": 470 }
     },
     {
       "id": "kafe_masa",
@@ -91,7 +91,7 @@
       "costStars": 7,
       "costCoins": 60,
       "decorId": "kafe_masa",
-      "slot": { "x": 530, "y": 450 }
+      "slot": { "x": 530, "y": 490 }
     },
     {
       "id": "kafe_vitrin",
@@ -100,7 +100,7 @@
       "costStars": 8,
       "costCoins": 80,
       "decorId": "kafe_vitrin",
-      "slot": { "x": 360, "y": 650 }
+      "slot": { "x": 360, "y": 690 }
     },
     {
       "id": "kafe_makine",
@@ -109,7 +109,7 @@
       "costStars": 10,
       "costCoins": 80,
       "decorId": "kafe_makine",
-      "slot": { "x": 180, "y": 880 }
+      "slot": { "x": 180, "y": 900 }
     },
     {
       "id": "kafe_tabela",
@@ -118,97 +118,97 @@
       "costStars": 12,
       "costCoins": 120,
       "decorId": "kafe_tabela",
-      "slot": { "x": 540, "y": 900 }
+      "slot": { "x": 540, "y": 920 }
     },
     {
       "id": "bar_fici",
       "locationId": "bar",
       "name": "Fıçı",
-      "costStars": 18,
-      "costCoins": 300,
+      "costStars": 11,
+      "costCoins": 200,
       "decorId": "bar_fici",
-      "slot": { "x": 190, "y": 430 }
+      "slot": { "x": 190, "y": 470 }
     },
     {
       "id": "bar_tabure",
       "locationId": "bar",
       "name": "Tabure",
-      "costStars": 20,
-      "costCoins": 300,
+      "costStars": 13,
+      "costCoins": 200,
       "decorId": "bar_tabure",
-      "slot": { "x": 530, "y": 450 }
+      "slot": { "x": 530, "y": 490 }
     },
     {
       "id": "bar_disko",
       "locationId": "bar",
       "name": "Disko Topu",
-      "costStars": 22,
-      "costCoins": 400,
+      "costStars": 15,
+      "costCoins": 250,
       "decorId": "bar_disko",
-      "slot": { "x": 360, "y": 650 }
+      "slot": { "x": 360, "y": 690 }
     },
     {
       "id": "bar_dart",
       "locationId": "bar",
       "name": "Dart Tahtası",
-      "costStars": 26,
-      "costCoins": 400,
+      "costStars": 17,
+      "costCoins": 300,
       "decorId": "bar_dart",
-      "slot": { "x": 180, "y": 880 }
+      "slot": { "x": 180, "y": 900 }
     },
     {
       "id": "bar_neon",
       "locationId": "bar",
       "name": "Neon Tabela",
-      "costStars": 34,
-      "costCoins": 600,
+      "costStars": 20,
+      "costCoins": 350,
       "decorId": "bar_neon",
-      "slot": { "x": 540, "y": 900 }
+      "slot": { "x": 540, "y": 920 }
     },
     {
       "id": "balkon_sandalye",
       "locationId": "balkon",
       "name": "Sandalye",
-      "costStars": 30,
-      "costCoins": 500,
+      "costStars": 13,
+      "costCoins": 250,
       "decorId": "balkon_sandalye",
-      "slot": { "x": 190, "y": 430 }
+      "slot": { "x": 190, "y": 470 }
     },
     {
       "id": "balkon_hamak",
       "locationId": "balkon",
       "name": "Hamak",
-      "costStars": 34,
-      "costCoins": 600,
+      "costStars": 15,
+      "costCoins": 300,
       "decorId": "balkon_hamak",
-      "slot": { "x": 530, "y": 450 }
+      "slot": { "x": 530, "y": 490 }
     },
     {
       "id": "balkon_isik",
       "locationId": "balkon",
       "name": "Işık Zinciri",
-      "costStars": 36,
-      "costCoins": 700,
+      "costStars": 17,
+      "costCoins": 300,
       "decorId": "balkon_isik",
-      "slot": { "x": 360, "y": 650 }
+      "slot": { "x": 360, "y": 690 }
     },
     {
       "id": "balkon_mangal",
       "locationId": "balkon",
       "name": "Mangal",
-      "costStars": 40,
-      "costCoins": 700,
+      "costStars": 18,
+      "costCoins": 350,
       "decorId": "balkon_mangal",
-      "slot": { "x": 180, "y": 880 }
+      "slot": { "x": 180, "y": 900 }
     },
     {
       "id": "balkon_saksi",
       "locationId": "balkon",
       "name": "Saksı",
-      "costStars": 50,
-      "costCoins": 1000,
+      "costStars": 22,
+      "costCoins": 400,
       "decorId": "balkon_saksi",
-      "slot": { "x": 540, "y": 900 }
+      "slot": { "x": 540, "y": 920 }
     }
   ]
 }

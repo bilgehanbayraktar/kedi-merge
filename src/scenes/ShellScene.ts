@@ -24,8 +24,10 @@ export class ShellScene extends Phaser.Scene {
   private ctx!: AppContext;
   private hud!: Hud;
   private toast!: Toast;
-  private pendingLevel: number | null = null;
-  private pendingFinal = false;
+  private tabBar!: TabBar;
+  /** Popups waiting their turn; one shows whenever nothing else is open. */
+  private queue: (() => void)[] = [];
+  private badgesDirty = true;
 
   constructor() {
     super('Shell');
@@ -34,7 +36,7 @@ export class ShellScene extends Phaser.Scene {
   create(): void {
     this.ctx = getContext(this);
     this.createHud();
-    new TabBar(this, this.ctx.assets, this.ctx.nav);
+    this.tabBar = new TabBar(this, this.ctx.assets, this.ctx.nav);
     this.ctx.nav.onChange((tab) => this.show(tab));
     this.watchProgress();
     this.keepTime();
@@ -42,19 +44,12 @@ export class ShellScene extends Phaser.Scene {
   }
 
   override update(): void {
-    // Core events fire mid-operation; open popups once per frame instead.
-    if (this.pendingLevel !== null) {
-      celebrationPopup(this, this.ctx.ui, this.ctx.assets, {
-        title: `Seviye ${this.pendingLevel}!`,
-        message: 'Enerjin doldu.',
-        icon: 'xp',
-      });
-      this.pendingLevel = null;
+    // Core events fire mid-operation; react once per frame instead.
+    if (this.badgesDirty) {
+      this.badgesDirty = false;
+      this.tabBar.setBadge('map', this.ctx.game.map.hasAffordableTask());
     }
-    if (this.pendingFinal) {
-      this.pendingFinal = false;
-      this.showFinal();
-    }
+    if (!this.ctx.ui.blocked) this.queue.shift()?.();
   }
 
   private show(tab: Tab): void {
@@ -112,15 +107,49 @@ export class ShellScene extends Phaser.Scene {
       this.load.image(FINAL_IMAGE, `${import.meta.env.BASE_URL}${config.finalImage}`);
       this.load.start();
     }
-    bus.on('LevelUp', ({ level }) => {
-      this.pendingLevel = level;
-    });
-    bus.on('FinalUnlocked', () => {
-      this.pendingFinal = config.features.finalScreen === true;
-    });
+    bus.on('LevelUp', ({ level }) => this.celebrate(`Seviye ${level}!`, 'Enerjin doldu.', 'xp'));
+    const queueFinal = () => {
+      if (config.features.finalScreen) this.queue.push(() => this.showFinal());
+    };
+    bus.on('FinalUnlocked', queueFinal);
     // Unlocked earlier but the page was closed before the player saw it.
-    if (game.finalUnlocked && !save.settings.finalSeen)
-      this.pendingFinal = config.features.finalScreen === true;
+    if (game.finalUnlocked && !save.settings.finalSeen) queueFinal();
+    if (config.features.map) this.watchMap();
+  }
+
+  private watchMap(): void {
+    const { bus, game } = this.ctx;
+    bus.on('LocationUnlocked', ({ locationId }) => {
+      const name = game.map.location(locationId)?.name ?? locationId;
+      this.celebrate('Yeni yer açıldı!', `${name} haritada seni bekliyor.`, 'key');
+    });
+    bus.on('LocationCompleted', ({ locationId }) => {
+      const location = game.map.location(locationId);
+      if (!location) return;
+      const { coins, energy } = location.reward;
+      this.celebrate(
+        `${location.name} tamamlandı!`,
+        `Ödülün: ${coins} coin ve ${energy} enerji.`,
+        'gift',
+      );
+      if (game.map.allComplete())
+        this.celebrate('Her yer hazır!', 'Haritadaki bütün yerleri tamamladın.', 'star');
+    });
+    const badges = () => {
+      this.badgesDirty = true;
+    };
+    for (const name of [
+      'StarsChanged',
+      'CoinsChanged',
+      'TaskCompleted',
+      'LocationUnlocked',
+    ] as const)
+      bus.on(name, badges);
+  }
+
+  private celebrate(title: string, message: string, icon: string): void {
+    const { ui, assets } = this.ctx;
+    this.queue.push(() => celebrationPopup(this, ui, assets, { title, message, icon }));
   }
 
   private showFinal(): void {
