@@ -27,13 +27,21 @@
     "latte_4",
     "latte_5",
     "latte_6",
-    "latte_7"
+    "latte_7",
+    "yilbasi_1",
+    "yilbasi_2",
+    "yilbasi_3",
+    "yilbasi_4",
+    "yilbasi_5",
+    "yilbasi_6",
+    "yilbasi_7"
   ],
   "generators": [
     "buzdolabi",
     "kahve_makinesi",
     "kedi_yatagi",
-    "priz"
+    "priz",
+    "somine"
   ],
   "ui": [
     "coin",

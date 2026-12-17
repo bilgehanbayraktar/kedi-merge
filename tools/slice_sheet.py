@@ -28,6 +28,8 @@ WISP_MIN_DIST = 40  # zeminden en az bu kadar farklı pikseller buhar adayı
 WISP_AREA = (100, 2000)  # daha küçüğü gürültü, daha büyüğü parıltı halesi
 WISP_MAX_CONTACT = 0.08  # nesneye yapışık piksel oranı
 WISP_COLOR = (212, 192, 200)
+LEAF_MAX_WARMTH = 18  # R-B farkı bundan küçük pikseller yapraktır (dal ve kozalak kahverengidir)
+LEAF_RGB = (0.86, 1.34, 0.94)  # parlaklık başına çam yeşili; sheet'teki geniş yapraklardan ölçüldü
 
 
 def chroma_key(rgb, tolerance):
@@ -140,6 +142,19 @@ def shrink(rgb, mask, target):
     return out
 
 
+def regreen(sprite):
+    """İnce iğne yaprakları yeşile döndürür.
+
+    İğneler tümüyle kenar şeridinde kaldığı için despill onları griye çevirir; parlaklıkları
+    doğrudur, yalnızca renkleri geri verilir.
+    """
+    color = sprite[..., :3].astype(np.float32)
+    leaf = (sprite[..., 3] > 0) & (color[..., 0] - color[..., 2] < LEAF_MAX_WARMTH)
+    luma = color[..., 0] * 0.299 + color[..., 1] * 0.587 + color[..., 2] * 0.114
+    green = np.clip(luma[..., None] * np.array(LEAF_RGB, dtype=np.float32), 0, 255)
+    sprite[leaf, :3] = np.round(green[leaf]).astype(np.uint8)
+
+
 def apply_palette(sprites, colors):
     """Zincirin tüm opak piksellerinden ortak palet çıkarır ve uygular."""
     pixels = np.concatenate([s[s[..., 3] > 0, :3] for s in sprites])
@@ -193,6 +208,7 @@ def parse_args():
     ap.add_argument("--tolerance", type=float, default=110, help="chroma key toleransı")
     ap.add_argument("--dilate", type=float, default=0.08, help="genişletme / görsel yüksekliği")
     ap.add_argument("--cuts", help="elle kesim x'leri (kaynak pikseli): x1,x2,...")
+    ap.add_argument("--foliage", help="ince yeşil iğneli nesnelerin sıra numaraları: 1,3,...")
     args = ap.parse_args()
     if bool(args.names) != bool(args.out_dir):
         ap.error("--names ve --out-dir birlikte verilmeli")
@@ -248,6 +264,9 @@ def main():
     rgb = despill(rgb, mask)
     rgb[wisps] = WISP_COLOR
     sprites = [shrink(rgb, obj, target) for obj, target in zip(objects, targets)]
+    for number in (args.foliage or "").split(","):
+        if number:
+            regreen(sprites[int(number) - 1])
     apply_palette(sprites, args.colors)
 
     out_dir.mkdir(parents=True, exist_ok=True)
