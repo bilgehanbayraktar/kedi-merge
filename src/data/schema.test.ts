@@ -21,9 +21,45 @@ function problems(mutate: (r: RawContent) => void): string[] {
 describe('bundled content', () => {
   it('validates', () => {
     const { content } = loadGameData();
-    expect(content.chains.map((c) => c.id)).toEqual(['kedi', 'latte', 'bira', 'iqos']);
-    expect(content.generators).toHaveLength(4);
-    expect(content.chains.map((c) => c.levels.length)).toEqual([7, 7, 7, 7]);
+    expect(content.chains.map((c) => c.id)).toEqual(['kedi', 'latte', 'bira', 'iqos', 'yilbasi']);
+    expect(content.generators).toHaveLength(5);
+    expect(content.chains.map((c) => c.levels.length)).toEqual([7, 7, 7, 7, 7]);
+  });
+
+  it('calls the cat Şanti', () => {
+    const { chains } = loadGameData().content;
+    expect(chains.find((c) => c.id === 'kedi')?.levels).toEqual([
+      'İplik Yumağı',
+      'Oyuncak Fare',
+      'Yavru Şanti',
+      'Şanti',
+      'Tombul Şanti',
+      'Şişko Şanti',
+      'Tanrı Şanti',
+    ]);
+  });
+
+  it('keeps the final to the four original chains', () => {
+    const { chains } = loadGameData().content;
+    expect(chains.filter((c) => c.countsForFinal).map((c) => c.id)).toEqual([
+      'kedi',
+      'latte',
+      'bira',
+      'iqos',
+    ]);
+  });
+
+  it('sells the fireplace from level 3, and the game does not start with it', () => {
+    const { content } = loadGameData();
+    const sold = content.shop.filter((s) => s.type === 'generator');
+    expect(sold).toHaveLength(1);
+    expect(sold[0]).toMatchObject({
+      tab: 'resources',
+      requiresLevel: 3,
+      payload: { generatorId: 'somine' },
+    });
+    expect(content.generators.find((g) => g.id === 'somine')?.chainId).toBe('yilbasi');
+    expect(content.config.start.generators.map((g) => g.generatorId)).not.toContain('somine');
   });
 
   it('every generator targets an existing chain', () => {
@@ -65,6 +101,17 @@ describe('validation errors', () => {
   it('rejects spawn levels beyond the chain max', () => {
     const p = problems((r) => any(r.generators)[0].spawnTable.push({ level: 99, weight: 1 }));
     expect(p[0]).toMatch(/exceeds max level/);
+  });
+
+  it('rejects a weight for a chain that does not exist and a final nobody can reach', () => {
+    expect(problems((r) => (any(r.orders).chainWeights = { yok: 1 }))[0]).toMatch(
+      /chainWeights: unknown chain "yok"/,
+    );
+    expect(
+      problems((r) =>
+        any(r.chains).forEach((c: object) => Object.assign(c, { countsForFinal: false })),
+      )[0],
+    ).toMatch(/must count for the final/);
   });
 
   it('rejects duplicate ids', () => {
@@ -200,5 +247,14 @@ describe('shop.json checks', () => {
     expect(problems((r) => (any(r.shop)[2].payload.levels[0].level = 9)).join()).toMatch(
       /shortest chain/,
     );
+  });
+
+  it('rejects a generator for sale that does not exist or is there from the start', () => {
+    const sell = (generatorId: string) =>
+      problems((r) => {
+        any(r.shop).find((s: { type: string }) => s.type === 'generator').payload = { generatorId };
+      }).join();
+    expect(sell('yok')).toMatch(/unknown generator "yok"/);
+    expect(sell('priz')).toMatch(/already starts with "priz"/);
   });
 });

@@ -28,7 +28,7 @@ export interface GameEvents {
   LocationUnlocked: { locationId: string };
   LocationCompleted: { locationId: string };
   CellUnlocked: { cellId: string };
-  /** A bought generator appeared on the board. */
+  /** A new generator appeared on the board (bought, or given by the debug panel). */
   GeneratorPlaced: { cell: GeneratorCell; to: number };
   ChainMaxReached: { chainId: string };
   FinalUnlocked: Record<string, never>;

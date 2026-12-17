@@ -71,15 +71,11 @@ describe('economy', () => {
     }
   });
 
-  it('cannot profit from an extra generator: its output is still bounded by energy', () => {
+  it('gives every generator the same odds, and nothing for free', () => {
     for (const g of content.generators) {
       expect(g.energyCost, g.id).toBeGreaterThan(0);
-      for (const e of g.spawnTable)
-        expect(content.config.sellValues[e.level - 1] as number).toBeLessThan(
-          energyCost(e.level) * cheapest,
-        );
+      expect(g.spawnTable, g.id).toEqual(content.generators[0]!.spawnTable);
     }
-    for (const s of offer('generator')) expect(s.price).toBeGreaterThan(0);
   });
 
   it('gives the daily gift at most once in 20 hours', () => {

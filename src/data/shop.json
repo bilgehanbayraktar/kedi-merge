@@ -33,13 +33,13 @@
     "requiresLevel": 2
   },
   {
-    "id": "extra_generator",
-    "name": "Ek Üretici",
+    "id": "somine",
+    "name": "Şömine",
     "tab": "resources",
     "type": "generator",
-    "price": 600,
-    "payload": { "maxPerKind": 2 },
-    "requiresLevel": 5
+    "price": 250,
+    "payload": { "generatorId": "somine" },
+    "requiresLevel": 3
   },
   {
     "id": "cell_unlock",

@@ -1,11 +1,13 @@
 import { addDebugButton, openDebugPanel } from '../debug/panel';
 import { copyText, openTextDialog } from '../platform/textDialog';
 import type { ThemePreference } from '../platform/theme';
+import { ItemRenderer } from '../render/ItemRenderer';
 import type { Tab } from '../render/nav';
+import { shopNews } from '../render/shopNews';
 import { finalPopup } from '../render/ui/dialogs';
 import { Hud } from '../render/ui/Hud';
 import { makeIcon } from '../render/ui/icon';
-import { celebrationPopup, confirmPopup } from '../render/ui/Popup';
+import { celebrationPopup, confirmPopup, type CelebrationOptions } from '../render/ui/Popup';
 import { settingsPopup } from '../render/ui/settings';
 import { TabBar } from '../render/ui/TabBar';
 import { Toast } from '../render/ui/Toast';
@@ -40,7 +42,7 @@ export class ShellScene extends AppScene {
     this.badgesDirty = true;
     this.watchProgress();
     this.keepTime();
-    this.watchGift();
+    this.watchShop();
     if (import.meta.env.DEV) this.own(addDebugButton(() => this.openDebug()));
     // Restarted (theme change): show the same tab and settings again.
     if (this.ctx.nav.tab !== 'play') this.show(this.ctx.nav.tab);
@@ -101,12 +103,11 @@ export class ShellScene extends AppScene {
     this.time.addEvent({ delay: 1000, loop: true, callback: refresh });
   }
 
-  /** A dot on the shop tab while the daily gift waits. */
-  private watchGift(): void {
-    const { game, now } = this.ctx;
-    const gift = game.content.shop.find((s) => s.type === 'dailyGift');
-    if (!gift) return;
-    const check = () => this.tabBar.setBadge('shop', game.shopStatus(gift.id, now()) === 'ok');
+  /** A dot on the shop tab while there is something to collect or to discover. */
+  private watchShop(): void {
+    const { game, now, save } = this.ctx;
+    const check = () =>
+      this.tabBar.setBadge('shop', shopNews(game, now(), save.settings.seenProducts).size > 0);
     check();
     this.time.addEvent({ delay: 1000, loop: true, callback: check });
     this.listen('ShopPurchased', check);
@@ -140,6 +141,24 @@ export class ShellScene extends AppScene {
     if (game.finalUnlocked && !save.settings.finalSeen) queueFinal();
     if (config.features.map) this.watchMap();
     this.listen('CellUnlocked', () => this.toast.show('Tahtada yeni bir hücre açıldı!'));
+    this.listen('ChainMaxReached', ({ chainId }) => this.celebrateChain(chainId));
+  }
+
+  /** The first item of a chain's last level, for chains that have a message for it. */
+  private celebrateChain(chainId: string): void {
+    const { game, assets, config } = this.ctx;
+    const chain = game.content.chains.find((c) => c.id === chainId);
+    const message = chain?.maxMessage;
+    if (!chain || !message) return;
+    const level = chain.levels.length;
+    // Item art is drawn at 96 px; this brings it to the sprite's own 128.
+    const picture = () =>
+      new ItemRenderer(this, game.content, assets).itemArt(chainId, level).setScale(4 / 3);
+    // Once the merge has been seen on the board.
+    const { mergeSlide, mergePop } = config.animator.durations;
+    this.time.delayedCall(mergeSlide + mergePop, () =>
+      this.celebrate(`${chain.levels[level - 1]}!`, message, picture),
+    );
   }
 
   private watchMap(): void {
@@ -174,7 +193,12 @@ export class ShellScene extends AppScene {
       this.listen(name, badges);
   }
 
-  private celebrate(title: string, message: string, icon: string, onClose?: () => void): void {
+  private celebrate(
+    title: string,
+    message: string,
+    icon: CelebrationOptions['icon'],
+    onClose?: () => void,
+  ): void {
     const { ui, assets } = this.ctx;
     this.queue.push(() => celebrationPopup(this, ui, assets, { title, message, icon, onClose }));
   }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { makeGame, testContent } from './fixtures';
+import { makeGame, testContent, withBonusChain } from './fixtures';
+import type { Game } from './game';
 import type { GameContent, ShopItemDef } from './types';
 
 const HOUR = 3_600_000;
@@ -16,16 +17,6 @@ function content(): GameContent {
       type: 'itemPack',
       price: 30,
       payload: { count: 3, levels: [{ level: 1, weight: 1 }] },
-    },
-    {
-      ...base,
-      id: 'gen',
-      name: 'Gen',
-      tab: 'resources',
-      type: 'generator',
-      price: 50,
-      requiresLevel: 2,
-      payload: { maxPerKind: 2 },
     },
     {
       ...base,
@@ -51,7 +42,7 @@ function content(): GameContent {
     { cell: [2, 2], unlockLevel: 3, coinCost: 70 },
     { cell: [1, 2], unlockLevel: 2, coinCost: 40 },
   ];
-  return c;
+  return withBonusChain(c);
 }
 
 describe('shop: item pack', () => {
@@ -71,23 +62,89 @@ describe('shop: item pack', () => {
   it('sells nothing when the items would not fit', () => {
     const { game } = makeGame(content());
     game.addCoins(30);
-    for (let i = 0; i < 4; i++) game.addItem('a', 1); // 2 free cells left
+    for (let i = 0; i < 4; i++) game.addItem('a', 1); // 1 free cell left
     expect(game.buyShopItem('pack', 0, 'a')).toBe('board_full');
     expect(game.coins).toBe(30);
   });
 });
 
-describe('shop: extra generator', () => {
-  it('needs its level, places one generator and stops at the limit', () => {
-    const { game, rec } = makeGame(content());
+describe('shop: a generator of its own', () => {
+  /** Level 2, which opens the lock on cell 7 but not the one on cell 8. */
+  function ready() {
+    const made = makeGame(content());
+    made.game.addXp(20, 0);
+    made.game.addCoins(80);
+    made.rec.clear();
+    return made;
+  }
+  const made = (game: Game) =>
+    game.cells.filter((c) => c.kind === 'generator' && c.generatorId === 'gc');
+  const askedFor = (game: Game) => {
+    const chains = new Set<string>();
+    for (let i = 0; i < 50; i++) {
+      game.refreshOrders();
+      for (const o of game.orders) for (const r of o.requirements) chains.add(r.chainId);
+    }
+    return [...chains].sort();
+  };
+
+  it('needs its level and its price', () => {
+    const { game } = makeGame(content());
     game.addCoins(200);
-    expect(game.buyShopItem('gen', 0, 'ga')).toBe('level_locked');
+    expect(game.buyShopItem('fire', 0)).toBe('level_locked');
     game.addXp(20, 0);
-    expect(game.buyShopItem('gen', 0, 'ga')).toBe('ok');
-    expect(game.generatorCount('ga')).toBe(2);
+    game.addCoins(-151);
+    expect(game.buyShopItem('fire', 0)).toBe('not_enough_coins');
+    expect(game.coins).toBe(49);
+    expect(made(game)).toHaveLength(0);
+  });
+
+  it('lands on the bottom row and is sold only once', () => {
+    const { game, rec } = ready();
+    expect(game.ownsGenerator('gc')).toBe(false);
+    expect(game.buyShopItem('fire', 0)).toBe('ok');
+    expect(game.cells[7]).toMatchObject({ kind: 'generator', generatorId: 'gc' });
+    expect(game.ownsGenerator('gc')).toBe(true);
+    expect(game.coins).toBe(30);
     expect(rec.count('GeneratorPlaced')).toBe(1);
-    expect(game.buyShopItem('gen', 0, 'ga')).toBe('limit_reached');
-    expect(game.coins).toBe(150);
+    game.addCoins(100);
+    expect(game.buyShopItem('fire', 0)).toBe('owned');
+    expect(game.coins).toBe(130);
+    expect(made(game)).toHaveLength(1);
+  });
+
+  it('is not sold, and costs nothing, while every open cell is taken', () => {
+    const { game, rec } = ready();
+    while (game.addItem('a', 1) !== null);
+    rec.clear();
+    expect(game.cells[8]).toEqual({ kind: 'empty' }); // free, but locked
+    expect(game.buyShopItem('fire', 0)).toBe('board_full');
+    expect(game.coins).toBe(80);
+    expect(game.ownsGenerator('gc')).toBe(false);
+    expect(rec.log).toEqual([]);
+    const item = game.cells.find((c) => c.kind === 'item');
+    if (item?.kind === 'item') game.sellItem(item.id);
+    expect(game.buyShopItem('fire', 0)).toBe('ok');
+  });
+
+  it('brings its chain into orders and item packs', () => {
+    const { game } = ready();
+    expect(askedFor(game)).toEqual(['a', 'b']);
+    expect(game.availableChains().map((c) => c.id)).toEqual(['a', 'b']);
+    expect(game.buyShopItem('pack', 0, 'c')).toBe('needs_choice');
+    expect(game.buyShopItem('fire', 0)).toBe('ok');
+    expect(askedFor(game)).toEqual(['a', 'b', 'c']);
+    expect(game.buyShopItem('pack', 0, 'c')).toBe('ok');
+  });
+
+  it('can be given for free while debugging, also only once', () => {
+    const { game } = makeGame(content());
+    expect(game.grantGenerator('gc')).toBe('ok');
+    expect(game.grantGenerator('gc')).toBe('owned');
+    expect(game.shopStatus('fire', 0)).toBe('owned');
+    expect(made(game)).toHaveLength(1);
+    expect(game.grantGenerator('ga')).toBe('owned'); // the game starts with it
+    expect(() => game.grantGenerator('nope')).toThrow(/Unknown generator/);
   });
 });
 

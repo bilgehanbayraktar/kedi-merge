@@ -13,6 +13,8 @@ export const chainsSchema = z
       name: z.string().min(1),
       color: z.string().regex(/^#[0-9a-fA-F]{6}$/, 'must be #rrggbb'),
       levels: z.array(z.string().min(1)).min(2),
+      countsForFinal: z.boolean().default(true),
+      maxMessage: z.string().min(1).optional(),
     }),
   )
   .min(1);
@@ -41,6 +43,7 @@ export const ordersSchema = z.object({
   coinByLevel: numTable,
   xpByLevel: numTable,
   starRules: z.array(z.object({ minItemLevel: posInt, stars: posInt })).min(1),
+  chainWeights: z.record(id, z.number().positive()).default({}),
 });
 
 const weights = z.array(z.object({ level: posInt, weight: z.number().positive() })).min(1);
@@ -63,7 +66,7 @@ export const shopSchema = z.array(
     z.object({
       ...shopBase,
       type: z.literal('generator'),
-      payload: z.object({ maxPerKind: posInt }),
+      payload: z.object({ generatorId: id }),
     }),
     z.object({ ...shopBase, type: z.literal('cellUnlock'), payload: z.object({}).strict() }),
     z.object({
@@ -234,6 +237,8 @@ export function validateContent(raw: RawContent): GameData {
 
   const chainById = new Map(chains.map((c) => [c.id, c]));
   const maxLevelAny = Math.max(...chains.map((c) => c.levels.length));
+  if (!chains.some((c) => c.countsForFinal))
+    problems.push('chains.json: at least one chain must count for the final');
 
   generators.forEach((g, i) => {
     const chain = chainById.get(g.chainId);
@@ -262,6 +267,9 @@ export function validateContent(raw: RawContent): GameData {
   });
   if (!orders.starRules.some((r) => r.minItemLevel === 1))
     problems.push('orders.json: starRules needs a rule with minItemLevel 1');
+  for (const chainId of Object.keys(orders.chainWeights))
+    if (!chainById.has(chainId))
+      problems.push(`orders.json: chainWeights: unknown chain "${chainId}"`);
   for (const key of ['coinByLevel', 'xpByLevel'] as const) {
     if (orders[key].length < maxLevelAny)
       problems.push(
@@ -344,6 +352,15 @@ export function validateContent(raw: RawContent): GameData {
       problems.push(`${where}.price: must be positive`);
     if (item.type === 'itemPack' && item.payload.levels.some((l) => l.level > minChain))
       problems.push(`${where}.payload.levels: a level above ${minChain} (shortest chain)`);
+    if (item.type === 'generator') {
+      const { generatorId } = item.payload;
+      if (!generatorIds.has(generatorId))
+        problems.push(`${where}.payload.generatorId: unknown generator "${generatorId}"`);
+      if (config.start.generators.some((g) => g.generatorId === generatorId))
+        problems.push(
+          `${where}.payload.generatorId: the game already starts with "${generatorId}"`,
+        );
+    }
   });
 
   const locked = new Set<number>();

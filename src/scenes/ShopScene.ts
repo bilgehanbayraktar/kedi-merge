@@ -2,6 +2,8 @@ import { assetKeys } from '../assets/registry';
 import type { PurchaseResult } from '../core/game';
 import type { ShopItemDef, ShopTab } from '../core/types';
 import { formatWait } from '../render/format';
+import { ItemRenderer } from '../render/ItemRenderer';
+import { firstLook, shopNews } from '../render/shopNews';
 import { COLORS, GAME_WIDTH } from '../render/theme';
 import { Button } from '../render/ui/Button';
 import { makeIcon } from '../render/ui/icon';
@@ -22,8 +24,8 @@ const TAB_LABEL: Record<ShopTab, string> = {
 const MESSAGE: Partial<Record<PurchaseResult, string>> = {
   ok: 'Alındı!',
   not_enough_coins: 'Yeterli coin yok',
-  board_full: 'Tahtada yer yok!',
-  limit_reached: 'Bu üreticiden daha fazla alamazsın',
+  board_full: 'Tahtada yer aç!',
+  owned: 'Bu zaten sende var',
   nothing_locked: 'Bütün hücreler açık',
 };
 
@@ -61,7 +63,7 @@ export class ShopScene extends AppScene {
   }
 
   private render(): void {
-    const { game } = this.ctx;
+    const { game, now, save } = this.ctx;
     this.children.removeAll(true);
     makeText(this, GAME_WIDTH / 2, TOP + 36, 'Mağaza', {
       fontSize: '40px',
@@ -72,6 +74,8 @@ export class ShopScene extends AppScene {
       game.content.shop.some((s) => s.tab === t),
     );
     if (!tabs.includes(this.tab)) this.tab = tabs[0] ?? 'energy';
+    const { seenProducts } = save.settings;
+    const news = shopNews(game, now(), seenProducts);
     let top = TOP + 96;
     if (tabs.length > 1) {
       const width = (GAME_WIDTH - MARGIN * 2 - 10 * (tabs.length - 1)) / tabs.length;
@@ -91,12 +95,18 @@ export class ShopScene extends AppScene {
           },
           active ? { fontSize: 24 } : { fontSize: 24, fill: COLORS.panel, textColor: COLORS.text },
         );
+        if (news.has(tab) && !active)
+          this.add
+            .circle(x + width / 2 - 8, top - 16, 10, COLORS.badge)
+            .setStrokeStyle(3, COLORS.bg);
       });
       top += 68;
     }
     game.content.shop
       .filter((s) => s.tab === this.tab)
       .forEach((item, i) => this.row(item, top + i * ROW));
+    const looked = firstLook(game, now(), this.tab, seenProducts);
+    if (looked.length) save.updateSettings({ seenProducts: [...seenProducts, ...looked] });
   }
 
   private row(item: ShopItemDef, y: number): void {
@@ -116,17 +126,33 @@ export class ShopScene extends AppScene {
 
     const status = game.shopStatus(item.id, now());
     const price = game.shopPrice(item.id);
+    if (item.type === 'generator' && status !== 'owned') this.newTag(MARGIN + 46, y + 14);
     let label = `${price} coin`;
     if (status === 'level_locked') label = `Sv ${item.requiresLevel}`;
+    else if (status === 'owned') label = 'Alındı ✓';
     else if (status === 'nothing_locked') label = 'Hepsi açık';
     else if (item.type === 'dailyGift')
       label = status === 'ok' ? 'Al' : formatWait(game.giftWaitMs(item.id, now()));
-    const disabled = ['level_locked', 'nothing_locked', 'not_ready'].includes(status);
+    const disabled = ['level_locked', 'owned', 'nothing_locked', 'not_ready'].includes(status);
     new Button(this, MARGIN + width - 106, middle, 176, 70, label, () => this.buy(item), {
       fontSize: 24,
       fill: item.type === 'dailyGift' ? COLORS.ready : COLORS.accent,
       onDisabled: () => this.ctx.toast(this.whyNot(item, status)),
     }).setEnabled(!disabled);
+  }
+
+  /** Marks a product the player does not have yet. */
+  private newTag(x: number, y: number): void {
+    const [w, h] = [78, 30];
+    const bg = this.add.graphics();
+    bg.fillStyle(COLORS.badge, 1).fillRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    bg.lineStyle(3, COLORS.panel, 1).strokeRoundedRect(-w / 2, -h / 2, w, h, h / 2);
+    const text = makeText(this, 0, 0, 'YENİ', {
+      fontSize: '19px',
+      fontStyle: 'bold',
+      color: COLORS.textLight,
+    }).setOrigin(0.5);
+    this.add.container(x, y, [bg, text]).setAngle(-8);
   }
 
   private whyNot(item: ShopItemDef, status: PurchaseResult): string {
@@ -143,8 +169,11 @@ export class ShopScene extends AppScene {
         return 'Hemen enerji doldurur.';
       case 'itemPack':
         return `Seçtiğin zincirden ${item.payload.count} eşya.`;
-      case 'generator':
-        return 'Tahtaya bir tane daha.';
+      case 'generator': {
+        const { chains, generators } = this.ctx.game.content;
+        const makes = generators.find((g) => g.id === item.payload.generatorId)?.chainId;
+        return `${chains.find((c) => c.id === makes)?.name ?? ''} Üreticisi. Bir kez alınır.`;
+      }
       case 'cellUnlock':
         return 'Sıradaki kilitli hücreyi açar.';
       case 'dailyGift':
@@ -154,14 +183,10 @@ export class ShopScene extends AppScene {
 
   private picture(item: ShopItemDef, x: number, y: number): void {
     const { assets, game } = this.ctx;
-    const sprite =
-      item.type === 'itemPack'
-        ? assetKeys.item(game.content.chains[0]?.id ?? '', 2)
-        : item.type === 'generator'
-          ? assetKeys.generator(game.content.generators[0]?.id ?? '')
-          : null;
-    if (sprite && assets.has(sprite)) {
-      this.add.image(x, y, sprite).setDisplaySize(96, 96);
+    if (item.type === 'itemPack' || item.type === 'generator') {
+      const art = new ItemRenderer(this, game.content, assets);
+      if (item.type === 'generator') art.generatorArt(item.payload.generatorId).setPosition(x, y);
+      else art.itemArt(game.content.chains[0]?.id ?? '', 2).setPosition(x, y);
       return;
     }
     const icon =
@@ -187,36 +212,23 @@ export class ShopScene extends AppScene {
     else this.finish(game.buyShopItem(item.id, now()));
   }
 
-  /** Which chain or which generator? */
+  /** Which chain? Only those the player has a generator for. */
   private choose(item: ShopItemDef): void {
     const { game, assets, ui, now } = this.ctx;
     const shell = this.scene.get('Shell');
-    const options =
-      item.type === 'generator'
-        ? game.content.generators.map((g) => ({
-            id: g.id,
-            name: g.name,
-            sprite: assetKeys.generator(g.id),
-          }))
-        : game.content.chains.map((c) => ({
-            id: c.id,
-            name: c.name,
-            sprite: assetKeys.item(c.id, 1),
-          }));
+    const chains = game.availableChains();
     const row = 96;
-    const box = openModal(shell, ui, {
-      title: item.type === 'generator' ? 'Hangi üretici?' : 'Hangi zincir?',
-      height: 210 + options.length * row,
-    });
-    options.forEach((option, i) => {
+    const box = openModal(shell, ui, { title: 'Hangi zincir?', height: 210 + chains.length * row });
+    chains.forEach((chain, i) => {
       const y = box.top + 140 + i * row;
-      const button = new Button(shell, box.cx, y, 440, 82, option.name, () => {
+      const button = new Button(shell, box.cx, y, 440, 82, chain.name, () => {
         box.close();
-        this.finish(game.buyShopItem(item.id, now(), option.id));
+        this.finish(game.buyShopItem(item.id, now(), chain.id));
       });
       box.root.add(button);
-      if (assets.has(option.sprite))
-        box.root.add(shell.add.image(box.cx - 168, y, option.sprite).setDisplaySize(72, 72));
+      const sprite = assetKeys.item(chain.id, 1);
+      if (assets.has(sprite))
+        box.root.add(shell.add.image(box.cx - 168, y, sprite).setDisplaySize(72, 72));
     });
     box.root.add(
       new Button(shell, box.cx, box.top + box.height - 52, 220, 64, 'Vazgeç', box.close, {

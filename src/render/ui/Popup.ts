@@ -110,8 +110,8 @@ export function confirmPopup(
 export interface CelebrationOptions {
   title: string;
   message: string;
-  /** `ui:*` icon name shown large above the message. */
-  icon: string;
+  /** Shown large above the message: a `ui:*` icon name, or any picture made on demand. */
+  icon: string | (() => Phaser.GameObjects.Container);
   button?: string;
   onClose?: () => void;
 }
@@ -124,7 +124,12 @@ export function celebrationPopup(
   opts: CelebrationOptions,
 ): void {
   const box = openModal(scene, ui, { title: opts.title, height: 420 });
-  box.root.add(makeIcon(scene, assets, opts.icon, box.cx, box.top + 160, 120));
+  const [x, y] = [box.cx, box.top + 160];
+  box.root.add(
+    typeof opts.icon === 'string'
+      ? makeIcon(scene, assets, opts.icon, x, y, 120)
+      : opts.icon().setPosition(x, y),
+  );
   popupText(scene, box, 262, opts.message);
   box.root.add(
     new Button(scene, box.cx, box.top + box.height - 66, 260, 74, opts.button ?? 'Harika!', () => {

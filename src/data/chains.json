@@ -5,12 +5,12 @@
     "color": "#f4a261",
     "levels": [
       "İplik Yumağı",
-      "Kedi Oyuncağı",
-      "Yavru Kedi",
-      "Gri Kedi",
-      "Tombul Kedi",
-      "Şişko Kedi",
-      "Kedi Tanrısı"
+      "Oyuncak Fare",
+      "Yavru Şanti",
+      "Şanti",
+      "Tombul Şanti",
+      "Şişko Şanti",
+      "Tanrı Şanti"
     ]
   },
   {
@@ -53,6 +53,22 @@
       "Şarj İstasyonu",
       "IQOS Dükkanı",
       "IQOS İmparatorluğu"
+    ]
+  },
+  {
+    "id": "yilbasi",
+    "name": "Yılbaşı",
+    "color": "#1f6b3f",
+    "countsForFinal": false,
+    "maxMessage": "İlk Dev Yılbaşı Ağacın hazır.\nMutlu yıllar!",
+    "levels": [
+      "Çam Dalı",
+      "Süs Topu",
+      "Mini Çam",
+      "Hediye Paketi",
+      "Hediye Yığını",
+      "Hediye Kızağı",
+      "Dev Yılbaşı Ağacı"
     ]
   }
 ]

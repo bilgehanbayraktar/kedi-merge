@@ -29,9 +29,10 @@ export type PurchaseResult =
   | 'level_locked'
   | 'needs_choice'
   | 'board_full'
-  | 'limit_reached'
+  | 'owned'
   | 'nothing_locked'
   | 'not_ready';
+export type GrantResult = 'ok' | 'owned' | 'board_full';
 
 /** Stars an order pays: set by the hardest item it asks for. */
 export function orderStars(
@@ -76,6 +77,10 @@ export class Game {
       const occupied = this.s.cells[row * this.cols + col]?.kind !== 'empty';
       if (occupied || lock.unlockLevel <= this.s.level) this.markUnlocked(cellId(col, row));
     }
+    // And generators: whatever stands on the board is the player's (a new game, an older save).
+    for (const c of this.s.cells)
+      if (c.kind === 'generator' && !this.ownsGenerator(c.generatorId))
+        this.s.ownedGenerators.push(c.generatorId);
   }
 
   // ---------- Construction ----------
@@ -115,6 +120,7 @@ export class Game {
       completedTasks: [],
       unlockedLocations: [],
       unlockedCells: [],
+      ownedGenerators: [],
       shopState: { dailyGiftAt: null },
     };
     const game = new Game(content, rng, bus, state);
@@ -160,6 +166,14 @@ export class Game {
   }
   chainMaxLevel(chainId: string): number {
     return this.chain(chainId).levels.length;
+  }
+  ownsGenerator(generatorId: string): boolean {
+    return this.s.ownedGenerators.includes(generatorId);
+  }
+  /** Chains the player has a generator for: the only ones orders ask for and item packs offer. */
+  availableChains(): ChainDef[] {
+    const made = new Set(this.s.ownedGenerators.map((id) => this.generators.get(id)?.chainId));
+    return this.content.chains.filter((c) => made.has(c.id));
   }
   /** Total XP needed for the next level, or null at max level. */
   xpForNextLevel(): number | null {
@@ -295,8 +309,8 @@ export class Game {
     this.bus.emit('CoinsChanged', { coins: this.s.coins, delta });
   }
   /**
-   * Buys (or claims) a shop item. `choice` is the chain id for an item pack and the generator id
-   * for an extra generator. Nothing changes unless the result is 'ok'.
+   * Buys (or claims) a shop item. `choice` is the chain id for an item pack. Nothing changes unless
+   * the result is 'ok'.
    */
   buyShopItem(shopItemId: string, now: number, choice?: string): PurchaseResult {
     const item = this.content.shop.find((i) => i.id === shopItemId);
@@ -317,7 +331,7 @@ export class Game {
         break;
       case 'generator':
         this.addCoins(-price);
-        this.placeGenerator(choice as string);
+        this.grantGenerator(item.payload.generatorId);
         break;
       case 'cellUnlock': {
         const lock = this.nextLock() as LockedCellDef;
@@ -338,19 +352,16 @@ export class Game {
   shopStatus(shopItemId: string, now: number, choice?: string): PurchaseResult {
     const item = this.content.shop.find((i) => i.id === shopItemId);
     if (!item) return 'unknown_item';
+    if (item.type === 'generator' && this.ownsGenerator(item.payload.generatorId)) return 'owned';
     if (this.s.level < item.requiresLevel) return 'level_locked';
     if (item.type === 'dailyGift') return this.giftWaitMs(shopItemId, now) ? 'not_ready' : 'ok';
     if (item.type === 'cellUnlock' && !this.nextLock()) return 'nothing_locked';
     if (this.s.coins < this.shopPrice(shopItemId)) return 'not_enough_coins';
 
+    if (item.type === 'generator' && this.freeCells() < 1) return 'board_full';
     if (item.type === 'itemPack') {
       if (this.freeCells() < item.payload.count) return 'board_full';
-      if (!choice || !this.chains.has(choice)) return 'needs_choice';
-    }
-    if (item.type === 'generator') {
-      if (this.freeCells() < 1) return 'board_full';
-      if (!choice || !this.generators.has(choice)) return 'needs_choice';
-      if (this.generatorCount(choice) >= item.payload.maxPerKind) return 'limit_reached';
+      if (!this.availableChains().some((c) => c.id === choice)) return 'needs_choice';
     }
     return 'ok';
   }
@@ -380,22 +391,21 @@ export class Game {
     return open.sort((a, b) => a.unlockLevel - b.unlockLevel)[0] ?? null;
   }
 
-  generatorCount(generatorId: string): number {
-    return this.s.cells.filter((c) => c.kind === 'generator' && c.generatorId === generatorId)
-      .length;
+  /** Puts a generator the player does not have yet on the board. A second call changes nothing. */
+  grantGenerator(generatorId: string): GrantResult {
+    if (!this.generators.has(generatorId)) throw new Error(`Unknown generator: ${generatorId}`);
+    if (this.ownsGenerator(generatorId)) return 'owned';
+    const to = this.lastEmpty();
+    if (to === null) return 'board_full';
+    const cell: GeneratorCell = { kind: 'generator', id: this.s.nextId++, generatorId };
+    this.s.cells[to] = cell;
+    this.s.ownedGenerators.push(generatorId);
+    this.bus.emit('GeneratorPlaced', { cell, to });
+    return 'ok';
   }
 
   private freeCells(): number {
-    return this.s.cells.filter((c, i) => c.kind === 'empty' && !this.lockAt(i)).length;
-  }
-
-  private placeGenerator(generatorId: string): void {
-    // Next to the others, which live on the bottom row.
-    const to = this.nearestEmpty(this.s.cells.length - 1 - Math.floor(this.cols / 2));
-    if (to === null) return;
-    const cell: GeneratorCell = { kind: 'generator', id: this.s.nextId++, generatorId };
-    this.s.cells[to] = cell;
-    this.bus.emit('GeneratorPlaced', { cell, to });
+    return this.s.cells.filter((_, i) => this.isFree(i)).length;
   }
 
   // ---------- Progression ----------
@@ -578,11 +588,13 @@ export class Game {
       [...rules.levelRules].reverse().find((r) => r.fromLevel <= this.s.level) ??
       rules.levelRules[0];
     const count = randInt(this.rng, rules.minItems, rules.maxItems);
+    const chains = this.availableChains().map((chain) => ({
+      chain,
+      weight: rules.chainWeights?.[chain.id] ?? 1,
+    }));
     const requirements: OrderRequirement[] = [];
     for (let i = 0; i < count; i++) {
-      const chain = this.content.chains[
-        randInt(this.rng, 0, this.content.chains.length - 1)
-      ] as ChainDef;
+      const { chain } = pickWeighted(this.rng, chains);
       const lo = Math.min(rule?.minItemLevel ?? 1, chain.levels.length);
       const hi = Math.min(rule?.maxItemLevel ?? 1, chain.levels.length);
       requirements.push({ chainId: chain.id, level: randInt(this.rng, lo, Math.max(lo, hi)) });
@@ -616,10 +628,8 @@ export class Game {
     if (this.s.maxedChains.includes(item.chainId)) return;
     this.s.maxedChains.push(item.chainId);
     this.bus.emit('ChainMaxReached', { chainId: item.chainId });
-    if (
-      !this.s.finalUnlocked &&
-      this.content.chains.every((c) => this.s.maxedChains.includes(c.id))
-    ) {
+    const needed = this.content.chains.filter((c) => c.countsForFinal !== false);
+    if (!this.s.finalUnlocked && needed.every((c) => this.s.maxedChains.includes(c.id))) {
       this.s.finalUnlocked = true;
       this.bus.emit('FinalUnlocked', {});
     }
@@ -665,8 +675,8 @@ export class Game {
     const oy = Math.floor(origin / cols);
     let best: number | null = null;
     let bestD = Infinity;
-    this.s.cells.forEach((c, i) => {
-      if (c.kind !== 'empty' || this.lockAt(i)) return;
+    this.s.cells.forEach((_, i) => {
+      if (!this.isFree(i)) return;
       const dx = (i % cols) - ox;
       const dy = Math.floor(i / cols) - oy;
       const d = dx * dx + dy * dy;
@@ -676,6 +686,17 @@ export class Game {
       }
     });
     return best;
+  }
+
+  /** The last free cell in reading order: on the bottom row, with the other generators, if it can. */
+  private lastEmpty(): number | null {
+    for (let i = this.s.cells.length - 1; i >= 0; i--) if (this.isFree(i)) return i;
+    return null;
+  }
+
+  /** Empty and not locked. */
+  private isFree(i: number): boolean {
+    return this.s.cells[i]?.kind === 'empty' && !this.lockAt(i);
   }
 
   private inBounds(i: number): boolean {

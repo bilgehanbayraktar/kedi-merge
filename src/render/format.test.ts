@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { formatCountdown, xpProgress, formatWait } from './format';
+import { formatCountdown, xpProgress, formatWait, upper } from './format';
+
+describe('upper case', () => {
+  it('keeps the dot of the Turkish i', () => {
+    expect(upper('Şanti')).toBe('ŞANTİ');
+    expect(upper('Yılbaşı üreticisi')).toBe('YILBAŞI ÜRETİCİSİ');
+  });
+});
 
 describe('HUD formatting', () => {
   it('formats the energy countdown, rounding up', () => {

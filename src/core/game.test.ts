@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { EventBus } from './eventBus';
-import { makeGame, testContent } from './fixtures';
+import { makeGame, testContent, withBonusChain } from './fixtures';
 import { Game, orderStars } from './game';
 import { mulberry32 } from './rng';
 import type { Cell, GameState } from './types';
@@ -14,8 +14,13 @@ const item = (id: number, chainId: string, level: number): Cell => ({
 });
 
 /** Build a game from explicit cells (3x3 board). */
-function gameWith(cells: Cell[], patch: Partial<GameState> = {}, seed = 1) {
-  const { game: base, bus, rec, content } = makeGame(testContent(), seed);
+function gameWith(
+  cells: Cell[],
+  patch: Partial<GameState> = {},
+  seed = 1,
+  content = testContent(),
+) {
+  const { game: base, bus, rec } = makeGame(content, seed);
   const state = base.snapshot();
   state.cells = cells.concat(Array(9).fill(E)).slice(0, 9);
   state.nextId = 100;
@@ -209,6 +214,20 @@ describe('orders', () => {
       for (const r of o.requirements) {
         expect(r.level).toBeLessThanOrEqual(game.chainMaxLevel(r.chainId));
       }
+  });
+
+  it('asks for each chain as often as its weight says', () => {
+    const content = testContent();
+    content.orders.chainWeights = { b: 0.25 };
+    const { game } = makeGame(content, 3);
+    const chains: string[] = [];
+    for (let i = 0; i < 400; i++) {
+      game.refreshOrders();
+      for (const o of game.orders) chains.push(...o.requirements.map((r) => r.chainId));
+    }
+    const share = chains.filter((id) => id === 'b').length / chains.length;
+    expect(share).toBeGreaterThan(0.17); // 0.25 of 1.25
+    expect(share).toBeLessThan(0.23);
   });
 
   it('pays the sum of per-level table values', () => {
@@ -434,6 +453,25 @@ describe('final condition', () => {
     expect(rec.count('ChainMaxReached')).toBe(1);
   });
 
+  it('ignores a bonus chain, whether it is finished or not', () => {
+    const pairs = [item(1, 'a', 2), item(2, 'a', 2), item(3, 'b', 1), item(4, 'b', 1)];
+    const without = gameWith(pairs, {}, 1, withBonusChain());
+    without.game.moveItem(0, 1);
+    expect(without.game.finalUnlocked).toBe(false);
+    without.game.moveItem(2, 3);
+    expect(without.game.finalUnlocked).toBe(true);
+
+    const first = gameWith([...pairs, item(5, 'c', 1), item(6, 'c', 1)], {}, 1, withBonusChain());
+    first.game.moveItem(4, 5); // the bonus chain's last level
+    expect(first.rec.log.filter((e) => e.name === 'ChainMaxReached').map((e) => e.payload)).toEqual(
+      [{ chainId: 'c' }],
+    );
+    first.game.moveItem(0, 1);
+    expect(first.game.finalUnlocked).toBe(false);
+    first.game.moveItem(2, 3);
+    expect(first.rec.count('FinalUnlocked')).toBe(1);
+  });
+
   it('counts a max-level spawn from debug addItem', () => {
     const { game, rec } = gameWith([]);
     expect(game.addItem('b', 2)).not.toBeNull();
@@ -500,8 +538,8 @@ describe('locked cells', () => {
   it('refuses drops and spawns on a locked cell', () => {
     const { game } = makeGame(content());
     for (let i = 0; i < 9; i++) game.addItem('a', 1);
-    // 9 cells - generator - 2 locks
-    expect(game.cells.filter((c) => c.kind === 'item')).toHaveLength(6);
+    // 9 cells - 2 generators - 2 locks
+    expect(game.cells.filter((c) => c.kind === 'item')).toHaveLength(5);
     expect(game.tapGenerator(0, 0)).toBe('board_full');
     const item = game.cells.findIndex((c) => c.kind === 'item');
     expect(game.moveItem(item, 7)).toBe('noop');

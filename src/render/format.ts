@@ -1,4 +1,9 @@
-/** Small pure helpers for HUD text. */
+/** Small pure helpers for interface text. */
+
+/** Upper case the Turkish way: "Şanti" becomes "ŞANTİ", not "ŞANTI". */
+export function upper(text: string): string {
+  return text.toLocaleUpperCase('tr-TR');
+}
 
 export function formatCountdown(ms: number): string {
   const total = Math.ceil(ms / 1000);

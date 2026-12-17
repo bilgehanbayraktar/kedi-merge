@@ -14,25 +14,25 @@ const task = (id: string, locationId: string, costStars: number, costCoins: numb
   slot: { x: 0, y: 0, scale: 1, flipX: false, layer: 'floor' as const },
 });
 
-/** Small content set for tests (independent from src/data). */
+const generator = (id: string, chainId: string) => ({
+  id,
+  name: id,
+  chainId,
+  energyCost: 1,
+  spawnTable: [
+    { level: 1, weight: 85 },
+    { level: 2, weight: 15 },
+  ],
+});
+
+/** Small content set for tests (independent from src/data). Both generators are on the board. */
 export function testContent(overrides: Partial<GameContent> = {}): GameContent {
   return {
     chains: [
       { id: 'a', name: 'A', color: '#f00', levels: ['A1', 'A2', 'A3'] },
       { id: 'b', name: 'B', color: '#0f0', levels: ['B1', 'B2'] },
     ],
-    generators: [
-      {
-        id: 'ga',
-        name: 'GA',
-        chainId: 'a',
-        energyCost: 1,
-        spawnTable: [
-          { level: 1, weight: 85 },
-          { level: 2, weight: 15 },
-        ],
-      },
-    ],
+    generators: [generator('ga', 'a'), generator('gb', 'b')],
     orders: {
       slots: 3,
       minItems: 1,
@@ -87,10 +87,41 @@ export function testContent(overrides: Partial<GameContent> = {}): GameContent {
       energy: { max: 10, regenSeconds: 120 },
       xpThresholds: [20, 50],
       sellValues: [1, 3, 9],
-      start: { generators: [{ generatorId: 'ga', col: 0, row: 0 }], items: [] },
+      start: {
+        generators: [
+          { generatorId: 'ga', col: 0, row: 0 },
+          { generatorId: 'gb', col: 0, row: 1 },
+        ],
+        items: [],
+      },
     },
     ...overrides,
   };
+}
+
+/**
+ * Adds a bonus chain `c` (two levels, not part of the final) whose generator `gc` is sold by the
+ * shop as `fire`: 50 coins from level 2 on.
+ */
+export function withBonusChain(content: GameContent = testContent()): GameContent {
+  content.chains.push({
+    id: 'c',
+    name: 'C',
+    color: '#00f',
+    levels: ['C1', 'C2'],
+    countsForFinal: false,
+  });
+  content.generators.push(generator('gc', 'c'));
+  content.shop.push({
+    id: 'fire',
+    name: 'Fire',
+    tab: 'resources',
+    type: 'generator',
+    price: 50,
+    payload: { generatorId: 'gc' },
+    requiresLevel: 2,
+  });
+  return content;
 }
 
 export function recorder(bus: EventBus) {

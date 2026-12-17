@@ -38,5 +38,15 @@
       { "level": 1, "weight": 85 },
       { "level": 2, "weight": 15 }
     ]
+  },
+  {
+    "id": "somine",
+    "name": "Şömine",
+    "chainId": "yilbasi",
+    "energyCost": 1,
+    "spawnTable": [
+      { "level": 1, "weight": 85 },
+      { "level": 2, "weight": 15 }
+    ]
   }
 ]

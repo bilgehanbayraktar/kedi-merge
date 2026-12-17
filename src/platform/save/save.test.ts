@@ -157,6 +157,7 @@ describe('version 2 save (before Faz 5)', () => {
       'completedTasks',
       'unlockedLocations',
       'unlockedCells',
+      'ownedGenerators',
       'shopState',
     ])
       delete raw.state[key];
@@ -168,14 +169,86 @@ describe('version 2 save (before Faz 5)', () => {
     return JSON.stringify(raw);
   }
 
-  it('keeps progress, adds empty map state and gives open orders their stars', () => {
+  it('keeps progress, adds empty map state and pays open orders like new ones', () => {
     const { state } = decodeSave(version2([2, 5, 7]), content);
     expect(state.coins).toBe(70);
     expect(state.stars).toBe(0);
     expect(state.completedTasks).toEqual([]);
     expect(state.unlockedCells).toEqual([]);
     expect(state.shopState).toEqual({ dailyGiftAt: null });
-    expect(state.orders.map((o) => o.rewardStars)).toEqual([1, 2, 3]);
+    expect(state.orders.map((o) => o.rewardStars)).toEqual([2, 4, 5]);
+  });
+});
+
+describe('version 3 save (before the fireplace)', () => {
+  /** Level 5, with a second cat bed from when the shop still sold extra generators. */
+  function version3() {
+    const { game } = newGame();
+    game.addXp(content.config.xpThresholds[3]!, 1000);
+    game.addCoins(400);
+    game.addStars(7);
+    const raw = JSON.parse(encodeSave(game.snapshot(), DEFAULT_SETTINGS, content.config.board)) as {
+      saveVersion: number;
+      state: Record<string, unknown> & { cells: unknown[]; nextId: number };
+      settings: Record<string, unknown>;
+    };
+    raw.saveVersion = 3;
+    delete raw.state.ownedGenerators;
+    delete raw.settings.seenProducts;
+    raw.state.cells[36] = {
+      kind: 'generator',
+      id: raw.state.nextId++,
+      generatorId: 'kedi_yatagi',
+    };
+    return JSON.stringify(raw);
+  }
+  const load = (text: string) => {
+    const data = decodeSave(text, content);
+    return { data, game: Game.fromState(content, mulberry32(3), new EventBus(), data.state) };
+  };
+  const beds = (game: Game) =>
+    game.cells.flatMap((c, i) =>
+      c.kind === 'generator' && c.generatorId === 'kedi_yatagi' ? [i] : [],
+    );
+
+  it('keeps its progress and the extra generator, which still works', () => {
+    const { data, game } = load(version3());
+    expect(data.saveVersion).toBe(4);
+    expect(data.settings.seenProducts).toEqual([]);
+    expect([game.level, game.coins, game.stars]).toEqual([5, 400, 7]);
+    expect(beds(game)).toHaveLength(2);
+    expect(game.tapGenerator(36, 1000)).toBe('spawned');
+  });
+
+  it('raises the stars of open orders to the new rules, and never lowers them', () => {
+    const raw = JSON.parse(version3()) as {
+      state: { orders: { requirements: unknown; rewardStars: number }[] };
+    };
+    raw.state.orders.forEach((o, i) => {
+      o.requirements = [{ chainId: 'kedi', level: 4 }];
+      o.rewardStars = i === 0 ? 9 : 1;
+    });
+    const { game } = load(JSON.stringify(raw));
+    expect(game.orders.map((o) => o.rewardStars)).toEqual([9, 4, 4]);
+  });
+
+  it('owns what is on the board, not the fireplace, and can buy that once', () => {
+    const { game } = load(version3());
+    expect(game.snapshot().ownedGenerators.sort()).toEqual([
+      'buzdolabi',
+      'kahve_makinesi',
+      'kedi_yatagi',
+      'priz',
+    ]);
+    expect(game.availableChains().map((c) => c.id)).not.toContain('yilbasi');
+    expect(game.buyShopItem('somine', 1000)).toBe('ok');
+    expect(game.availableChains().map((c) => c.id)).toContain('yilbasi');
+
+    // Saved and loaded again: still there, still paid for.
+    const again = load(encodeSave(game.snapshot(), DEFAULT_SETTINGS, content.config.board)).game;
+    expect(again.snapshot()).toEqual(game.snapshot());
+    expect(again.buyShopItem('somine', 1000)).toBe('owned');
+    expect(again.coins).toBe(150);
   });
 });
 

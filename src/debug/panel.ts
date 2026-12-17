@@ -71,6 +71,13 @@ export const debugActions: Action[] = [
     },
   },
   {
+    label: "Şömine'yi ver",
+    run: ({ game }) =>
+      ({ ok: 'Şömine tahtada', owned: 'Zaten var', board_full: 'Tahta dolu' })[
+        game.grantGenerator('somine')
+      ],
+  },
+  {
     label: 'İstenen itemleri ekle',
     run: ({ game }) => {
       const order = game.orders.find((o) => game.matchOrder(o) === null);

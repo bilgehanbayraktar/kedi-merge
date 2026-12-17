@@ -21,8 +21,8 @@ Lokasyonlar (id, ad, açılış seviyesi): `ev` Ev (1), `kafe` Kafe (3), `bar` B
 Dekor id'leri `{lokasyon}_{ad}` biçiminde (ör. `ev_koltuk`). Her görev: `{id, locationId, name, costStars, costCoins, decorId, slot:{x,y}}`. İsimler Türkçe karakterli görünür.
 
 ## 4. Yıldız ve görev ekonomisi
-- Sipariş ödülüne `stars` ekle: temel 1, istenen en yüksek seviye ≥5 ise 2, ≥7 ise 3.
-- Maliyetleri sen öner, `map.json`'da dursun. İlk lokasyon yaklaşık 20-25 siparişte bitsin, sonrakiler yaklaşık %50 daha uzun. costCoins küçük bir coin gideri olsun (coin'in enerji dışında da harcanacağı yer).
+- Sipariş ödülüne `stars` ekle. İstenen en yüksek seviyeye göre: sv1 → 1, sv2-3 → 2, sv4-6 → 4, sv7 → 5 (M19'da kolaylaştırıldı; önceden temel 1, ≥5 ise 2, ≥7 ise 3).
+- Maliyetler `map.json`'da. Hedef sipariş sayısı: Ev ~14, Kafe ~20, Bar ~20, Balkon ~21 (±%15, testle korunur). costCoins küçük bir coin gideri olsun (coin'in enerji dışında da harcanacağı yer).
 - Ekonomi testleri: her görev ulaşılabilir (yıldız kaynağı yeterli, soft lock yok), toplam yıldız ihtiyacı / sipariş başına ortalama yıldız = tahmini sipariş sayısı (raporla), lokasyon açılış seviyeleri ilerlemeyle uyumlu.
 
 ## 5. Kilitler
@@ -30,12 +30,12 @@ Dekor id'leri `{lokasyon}_{ad}` biçiminde (ör. `ev_koltuk`). Her görev: `{id,
 - Tahta: `config.board.lockedCells: [{cell:[c,r], unlockLevel, coinCost}]`. Hücre unlockLevel'e gelince otomatik açılır, daha erken coin ile satın alınabilir. Kilitli hücreye item bırakılamaz, üretici oraya spawn etmez, başlangıç yerleşimi kilitli hücre kullanmaz. Varsayılan: ~10 kilitli hücre (üst satırlar).
 
 ## 6. Mağaza v2
-Sekmeler: Enerji (mevcut paketler, mevcut cömert fiyatı değiştirme), Kaynaklar (item paketi: seçili zincirden 3 rastgele sv1-2 item; ek üretici: boş hücreye yerleşir), Tahta (kilitli hücre aç), Hediye (günlük ücretsiz hediye, `features.dailyReward`, ~20 saat bekleme).
+Sekmeler: Enerji (mevcut paketler, mevcut cömert fiyatı değiştirme), Kaynaklar (item paketi: seçili zincirden 3 rastgele sv1-2 item; Şömine: tek seferlik üretici, §13), Tahta (kilitli hücre aç), Hediye (günlük ücretsiz hediye, `features.dailyReward`, ~20 saat bekleme).
 `shop.json`: `{id, tab, type: energy|itemPack|generator|cellUnlock|dailyGift, price, payload, requiresLevel}`.
-Ekonomi testleri (mevcutlar kalsın, genişlet): paket fiyatı > içindeki item'ların toplam satış değeri; sat + satın al döngüsüyle sınırsız coin üretilemez; ek üretici fiyatı üretici ömründeki getiriyle sınırsız kâr üretmez.
+Ekonomi testleri (mevcutlar kalsın, genişlet): paket fiyatı > içindeki item'ların toplam satış değeri; sat + satın al döngüsüyle sınırsız coin üretilemez; Şömine fiyatı makul bir coin gideridir (seviye 3'ten sonra 6-16 siparişte biriktirilir, haritayı 2 siparişten fazla geciktirmez).
 
 ## 7. UI
-- Alt tab bar: Oyun / Harita / Mağaza. iPhone safe-area'ya uy. Aktif sekme vurgulu. Rozetler: Harita (karşılanabilir görev var), Mağaza (günlük hediye hazır).
+- Alt tab bar: Oyun / Harita / Mağaza. iPhone safe-area'ya uy. Aktif sekme vurgulu. Rozetler: Harita (karşılanabilir görev var), Mağaza (günlük hediye hazır ya da alınmamış tek seferlik ürün yeni veya coin'i yetiyor).
 - Mevcut tema bileşenlerini (buton, panel, popup, toast) yeniden stillendir: tutarlı yuvarlak köşe, gölge, pastel palet, okunur tipografi, mümkün olduğunda sprite ikonlar (`ui:*`). Tahta HUD'ına yıldız sayacı ekle.
 - Ödül, görev tamamlama ve kilit açılma için kutlama popup'ları.
 
@@ -57,6 +57,8 @@ Yıldızların sayaca uçuşu, dekorun pop-in + partikül ile belirmesi, lokasyo
 - M16: Mağaza v2 + günlük hediye + ekonomi testleri. **Dur: fiyat tablosunu özetle, onayımı bekle.**
 - M17: Sprite entegrasyonu, konum ayarlama overlay'i, doku filtreleri
 - M18: Animasyon cilası, debug paneli (yıldız ekle, seviye ayarla, tüm lokasyonları aç), dengeleme, deploy
+- M19: Yılbaşı zinciri ve Şömine (§13), kolaylaşan yıldızlar, Şanti isimleri, Ek Üretici'nin kaldırılması
+- M20 (henüz başlamadı): karakterlerin yılbaşı sürümü, sezon teması, kar efekti
 
 ## 11. Asset konvansiyonları
 - `public/sprites/map/{ev,kafe,bar,balkon}.png` (128 px)
@@ -66,3 +68,10 @@ Yıldızların sayaca uçuşu, dekorun pop-in + partikül ile belirmesi, lokasyo
 
 ## 12. Çalışma şekli
 Her milestone sonunda lint/test/build geçsin, commit at, push et, kısa özet yaz. Yukarıdaki iki "dur" noktası dışında ve ekonomi/tasarım kararı gerekmedikçe onay bekleme. Mevcut final koşulunu (4 zincirin max seviyesi) değiştirme.
+
+## 13. Yılbaşı zinciri ve Şömine (M19)
+- `yilbasi` zinciri (7 seviye, `SPEC.md` §5) ve onu üreten `somine`; olasılıklar diğer üreticilerle aynı (%85 sv1, %15 sv2).
+- Şömine mağazada, Kaynaklar sekmesinde: tek seferlik, seviye 3, 250 coin. Tahtanın okuma sırasındaki son boş açık hücresine (mümkünse alt satır) yerleşir. Boş açık hücre yoksa satın alma engellenir, coin düşmez, "Tahtada yer aç!" denir.
+- Siparişler ve Eşya Paketi yalnızca sahip olunan üreticilerin zincirlerini kullanır. Sahiplik kayıttadır (`ownedGenerators`, sürüm 4).
+- Siparişte zincir ağırlığı `orders.json` → `chainWeights` (varsayılan 1).
+- Final koşuluna girmez. İlk Dev Yılbaşı Ağacı'nda küçük bir kutlama popup'ı çıkar.

@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP) bitti, canlıda. Şimdi Faz 5 (harita, görevler, mağaza v2): M11–M18**, spesifikasyon `SPEC_FAZ5.md`. M11–M16 tamam, M16b, M17 ve M18 tamam: Faz 5 bitti. Tüm dekor ve lokasyon arka planları eklendi. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
+Durum: **Faz 1 (MVP) ve Faz 5 (harita, görevler, mağaza v2: M11–M18) bitti, canlıda.** M19 (Yılbaşı zinciri + Şömine) tamam. Sıradaki **M20, henüz başlamadı**: karakterlerin yılbaşı sürümü (sheet hazır: `tools/sheets/karakter_yilbasi.jpeg`), sezon teması, kar efekti. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
 
 Teknik spesifikasyon ve yol haritası: `SPEC.md` (MVP) ve `SPEC_FAZ5.md` (şu anki faz; çelişirse Faz 5 geçerli). Gerçek final mesajı ve fotoğrafı repoya yazılmaz, yalnızca GitHub secret'ında durur.
 
@@ -36,6 +36,7 @@ Katmanlar tek yönlüdür: `core` hiçbir şeye bağımlı değil; diğerleri co
 - **Feature flag'ler:** `config.json` → `features` (`shop`, `finalScreen`, `city`, `dailyReward`...).
 - Phaser: `pixelArt: true`, `roundPixels: true`, 720×(1280–1560), `Scale.FIT`.
 - `prefers-reduced-motion` açıksa animasyonlar kısalır.
+- **Büyük harf:** yalnızca `upper()` (`src/render/format.ts`, `toLocaleUpperCase('tr-TR')`); `toUpperCase` ESLint ile yasak (ŞANTİ, İPEK).
 
 ## Faz 5 çalışma şekli
 
@@ -44,7 +45,7 @@ Katmanlar tek yönlüdür: `core` hiçbir şeye bağımlı değil; diğerleri co
 - **M13 ve M16 sonunda dur:** ekonomi tablolarını (yıldız/maliyet, fiyat) özetle, onay bekle. Ekonomi ya da tasarım kararı gerektiğinde sor.
 - `main`'e her push canlıya gider: yarım özellik feature flag'le kapalı girer (`features.map`, `shopV2`, `lockedCells`, `dailyReward`).
 - Sprite'lar henüz yok: her yeni görselin registry anahtarı olur, dosya yoksa placeholder çizilir.
-- Final koşulu (4 zincirin max seviyesi) ve mevcut enerji paketi fiyatı değişmez.
+- Final koşulu (4 zincirin max seviyesi; `yilbasi` sayılmaz) ve mevcut enerji paketi fiyatı değişmez.
 
 ## Komutlar
 
@@ -57,6 +58,8 @@ npm run sprites:manifest # public/sprites/manifest.json üret
 npm run icons            # placeholder PWA ikonları
 tools/.venv/bin/python tools/slice_sheet.py tools/sheets/{zincir}.jpeg --chain {zincir}   # sheet → item sprite (venv: tools/requirements.txt)
 tools/.venv/bin/python tools/slice_sheet.py tools/sheets/{ad}.jpeg --names a,b --out-dir public/sprites/{klasör}   # seviyesiz (üretici: --fill 1.0; ui: --size 64)
+tools/.venv/bin/python tools/slice_sheet.py tools/sheets/yilbasi.jpeg --chain yilbasi --dilate 0.02 --colors 96 --foliage 1   # ince yeşil iğneler grileşirse --foliage
+tools/.venv/bin/python tools/slice_sheet.py tools/sheets/somine.jpeg --names somine --out-dir public/sprites/generators --fill 1.0 --colors 64
 ```
 
 Her milestone sonunda `lint`, `test`, `build` geçmeli ve git commit atılmalı.
@@ -79,7 +82,7 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 ## Harita (M13)
 
 - `src/data/map.json`: `locations` (unlockLevel, node, reward) ve `tasks` (costStars, costCoins, decorId, slot). `src/core/map.ts` `MapProgress` salt okur; değişiklik `game.completeTask(id, now)` ile. Lokasyon seviye atlayınca açılır; yeni/yüklenen oyunda sessizce eşitlenir.
-- `src/data/mapEconomy.test.ts` gerçek core'da sipariş oynatıp lokasyon başına sipariş/coin/enerji tahminini raporlar; maliyet değiştirirken bunu geçir.
+- `src/data/mapEconomy.test.ts` gerçek core'da sipariş oynatıp lokasyon başına sipariş/coin/enerji tahminini raporlar ve hedefi korur: Ev 14, Kafe 20, Bar 20, Balkon 21 sipariş (±%15), coin hiç bekletmez. Maliyet, yıldız veya coin değerini değiştirirken bunu geçir (rapor için `npx vitest run --reporter=verbose src/data/mapEconomy.test.ts`).
 
 ## Harita ekranları (M14)
 
@@ -103,11 +106,19 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 
 - `shop.json`: `{id, name, tab, type, price, payload, requiresLevel}`; tipler `energy | itemPack | generator | cellUnlock | dailyGift`. `validateContent` kapalı özelliğin ürününü listeden çıkarır (`shopV2`, `lockedCells`, `dailyReward`). Fiyatlar onaylı, üçü de açık. Hiçbir enerji paketi temel paketten (2 coin/enerji) ucuz olmaz.
 - Core: `buyShopItem(id, now, choice?)`, `shopStatus`, `shopPrice` (hücre fiyatı `lockedCells`'ten), `giftWaitMs`, `nextLock`. Yeni event: `GeneratorPlaced`.
+- Rozet noktaları: `src/render/shopNews.ts` (hediye hazır; alınmamış tek seferlik ürün henüz görülmedi ya da coin'i yetiyor). Görülen ürünler `settings.seenProducts`'ta.
+
+## Yılbaşı zinciri ve Şömine (M19)
+
+- `generator` tipi ürün = oyunun başında olmayan, **tek seferlik** üretici (`payload.generatorId`; şu an yalnızca `somine`, 250 coin, Sv 3). Ek Üretici kalktı; eski kayıttaki ikinci üretici tahtada kalır.
+- Sahiplik `state.ownedGenerators` (kayıt sürüm 4; tahtadaki üreticiler yüklenirken kendiliğinden eklenir). `game.grantGenerator(id)` tekrar çağrılabilir, üreticiyi okuma sırasındaki son boş açık hücreye koyar; yer yoksa `board_full`, coin düşmez.
+- Siparişler ve Eşya Paketi yalnızca `game.availableChains()` (sahip olunan üreticilerin zincirleri) kullanır. Zincir ağırlığı: `orders.json` → `chainWeights` (yazılmayan 1).
+- `chains.json`: `countsForFinal: false` zincir finale sayılmaz; `maxMessage` varsa zincirin son seviyesi ilk kez üretilince kutlama popup'ı açılır (`ShellScene.celebrateChain`).
 
 ## Animasyon ve debug (M18)
 
 - `starFly`, `unlock`, `decorPop`, `popup` süreleri `config.animator.durations`'ta. Kilit kırılması, lokasyon popup'ı kapanınca haritada oynar (`ctx.freshUnlocks`).
-- Debug paneli: yıldız ekle, seviye ayarla (yalnızca yukarı), tüm lokasyonları aç.
+- Debug paneli: yıldız ekle, seviye ayarla (yalnızca yukarı), tüm lokasyonları aç, Şömine'yi ver.
 
 ## Konum ayarlama (M17)
 
@@ -129,6 +140,7 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 
 - `src/platform/save/`: `codec` (zod + içerikle uyum kontrolü), `migrations`, `store` (`kedi-merge:save`, `save_backup`; okunamayan kayıt `save_unreadable` altında saklanır), `session` (500 ms debounce, dışa/içe aktarma, sıfırlama). Yeni domain event eklenince `session.ts`'teki `EVENTS` listesine de eklenir (derleme zorlar).
 - Sürüm 3 (Faz 5): `stars`, `completedTasks`, `unlockedLocations`, `unlockedCells` ("col_row"), `shopState`, siparişte `rewardStars`.
+- Sürüm 4 (M19): `ownedGenerators`. Açık siparişlerin yıldızı yüklenirken güncel kurala yükseltilir, hiç düşürülmez (`fitStars`).
 - `GameState` veya `Settings` değişirse: `SAVE_VERSION`'ı artır, `migrations.ts`'e adım ve test ekle.
 
 ## Yükleme ekranı ve uyarılar
@@ -164,7 +176,7 @@ Faz 3 `JuicyAnimator`'a kalan cila: coin uçuşu, seviye atlama kutlaması, boş
 
 ## Yol haritası
 
-Faz 1 MVP (bitti) → 5 Harita/görevler (şimdi, `features.map`) → 3 Animasyon/his → 4 Ses → 6 Ek içerik. Sprite'lar (Faz 2) geldikçe eklenir. Bu dosyayı her fazda güncel tut.
+Faz 1 MVP (bitti) → 5 Harita/görevler (bitti) → M19 Yılbaşı zinciri (bitti) → M20 Yılbaşı sezonu (sırada) → 3 Animasyon/his → 4 Ses → 6 Ek içerik. Sprite'lar (Faz 2) geldikçe eklenir. Bu dosyayı her fazda güncel tut.
 
 ## Core API notu (Milestone 2)
 
@@ -176,5 +188,6 @@ Faz 1 MVP (bitti) → 5 Harita/görevler (şimdi, `features.map`) → 3 Animasyo
 ## İçerik ve ekonomi (Milestone 3)
 
 - JSON dosyaları `src/data/`: `chains`, `generators`, `orders`, `shop`, `config`. Şema + çapraz referans doğrulaması `src/data/schema.ts` (`validateContent`, tüm hataları dosya/yol ile listeler → `ContentError`). Yükleme: `loadGameData()` (`src/data/index.ts`). Yeni zincir = `chains.json` kaydı (+ gerekirse `sellValues`/`coinByLevel`/`xpByLevel` tablolarını uzat; doğrulama uyarır).
-- Yıldız = `orders.json` → `starRules` (istenen en yüksek seviye: 1→1, 5→2, 7→3). Sipariş ödülü = istenen item'ların `coinByLevel` / `xpByLevel` tablo değerlerinin toplamı. Bir seviye-L item'ın enerji maliyeti ≈ 2^(L-1).
+- Kedi zincirindeki kedinin adı **Şanti** (yalnızca görünen isim; id'ler ve dosyalar `kedi_1..7`).
+- Yıldız = `orders.json` → `starRules` (istenen en yüksek seviye: 1→1, 2→2, 4→4, 7→5). Sipariş ödülü = istenen item'ların `coinByLevel` / `xpByLevel` tablo değerlerinin toplamı. Bir seviye-L item'ın enerji maliyeti ≈ 2^(L-1).
 - Ekonomi kuralları `src/data/economy.test.ts` ile korunur: satış değeri < 2^(L-1) × mağaza enerji fiyatı (sat + satın al döngüsüyle sınırsız coin yok); sipariş ödülünün enerji başına getirisi seviyeyle azalmaz. Denge değeri değiştirirken bu testi geçir.

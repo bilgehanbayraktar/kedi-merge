@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { GameContent, GameState } from '../../core/types';
 import { fitBoard, type BoardSize } from './fitBoard';
 import { fitCharacters } from './fitCharacters';
+import { fitStars } from './fitStars';
 import { migrate } from './migrations';
 import { DEFAULT_SETTINGS, SAVE_VERSION, type SaveData, type Settings } from './types';
 
@@ -40,6 +41,7 @@ const stateSchema = z.object({
   completedTasks: z.array(z.string()),
   unlockedLocations: z.array(z.string()),
   unlockedCells: z.array(z.string()),
+  ownedGenerators: z.array(z.string()),
   shopState: z.object({ dailyGiftAt: z.number().nullable() }),
 });
 
@@ -47,6 +49,7 @@ const settingsSchema = z.object({
   sound: z.boolean().default(DEFAULT_SETTINGS.sound),
   music: z.boolean().default(DEFAULT_SETTINGS.music),
   finalSeen: z.boolean().default(DEFAULT_SETTINGS.finalSeen),
+  seenProducts: z.array(z.string()).default(DEFAULT_SETTINGS.seenProducts),
 });
 
 /** The save must still make sense with the current content. */
@@ -77,7 +80,7 @@ export function decodeSave(text: string, content: GameContent): SaveData {
   return {
     saveVersion: SAVE_VERSION,
     board: content.config.board,
-    state: fitCharacters(fitBoard(saved, board, content), content),
+    state: fitStars(fitCharacters(fitBoard(saved, board, content), content), content),
     settings: settingsSchema.parse(raw.settings ?? {}),
   };
 }

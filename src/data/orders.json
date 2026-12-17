@@ -19,7 +19,9 @@
   "xpByLevel": [2, 4, 9, 19, 40, 82, 168],
   "starRules": [
     { "minItemLevel": 1, "stars": 1 },
-    { "minItemLevel": 5, "stars": 2 },
-    { "minItemLevel": 7, "stars": 3 }
-  ]
+    { "minItemLevel": 2, "stars": 2 },
+    { "minItemLevel": 4, "stars": 4 },
+    { "minItemLevel": 7, "stars": 5 }
+  ],
+  "chainWeights": { "yilbasi": 1 }
 }

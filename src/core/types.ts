@@ -24,6 +24,10 @@ export interface ChainDef {
   color: string;
   /** Level names, index 0 = level 1. maxLevel = levels.length. */
   levels: string[];
+  /** False for a bonus chain: reaching its last level is not part of the final. */
+  countsForFinal?: boolean;
+  /** Congratulations for the first item of the last level; chains without one celebrate nothing. */
+  maxMessage?: string;
 }
 
 export interface SpawnWeight {
@@ -57,6 +61,8 @@ export interface OrderRules {
   xpByLevel: number[];
   /** Stars for an order, decided by its highest item level (the best matching rule wins). */
   starRules: { minItemLevel: number; stars: number }[];
+  /** How often a chain is asked for compared to the others; 1 for chains not listed. */
+  chainWeights?: Record<string, number>;
 }
 
 export type ShopTab = 'energy' | 'resources' | 'board' | 'gift';
@@ -74,8 +80,8 @@ export type ShopItemDef = ShopBase &
     | { type: 'energy'; payload: { amount: number } }
     /** Random items of a chain the player picks. */
     | { type: 'itemPack'; payload: { count: number; levels: SpawnWeight[] } }
-    /** One more generator of a kind the player picks; `maxPerKind` counts the starting one. */
-    | { type: 'generator'; payload: { maxPerKind: number } }
+    /** A generator the game does not start with. Sold once; it brings its chain into play. */
+    | { type: 'generator'; payload: { generatorId: string } }
     /** Opens the next locked cell. */
     | { type: 'cellUnlock'; payload: Record<string, never> }
     | { type: 'dailyGift'; payload: { energy: number; coins: number; cooldownHours: number } }
@@ -188,5 +194,7 @@ export interface GameState {
   unlockedLocations: string[];
   /** Locked board cells opened so far, as "col_row". */
   unlockedCells: string[];
+  /** Generator ids the player has; orders and item packs only offer what these make. */
+  ownedGenerators: string[];
   shopState: { dailyGiftAt: number | null };
 }

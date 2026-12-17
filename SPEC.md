@@ -124,12 +124,14 @@ Henüz bitmemiş özellikler kapalı halde koda girebilsin.
 
 ## 5. İçerik (başlangıç)
 Zincirler (seviye 1 → max):
-- kedi: İplik Yumağı, Kedi Oyuncağı, Yavru Kedi, Gri Kedi, Tombul Kedi, Şişko Kedi, Kedi Tanrısı
+- kedi (kedinin adı Şanti): İplik Yumağı, Oyuncak Fare, Yavru Şanti, Şanti, Tombul Şanti, Şişko Şanti, Tanrı Şanti
 - latte: Kahve Çekirdeği, Espresso, Sıcak Latte, Ice Latte, Venti Ice Latte, Latte Kovası, Latte Havuzu
 - bira: Arpa Başağı, Bira Şişesi, Bira Bardağı, 6'lı Paket, Bira Fıçısı, Bira Fabrikası, Bira Gölü
 - iqos: Tütün Yaprağı, Tütün Çubuğu, IQOS, Çift IQOS, Şarj İstasyonu, IQOS Dükkanı, IQOS İmparatorluğu
+- yilbasi (M19, finale sayılmaz): Çam Dalı, Süs Topu, Mini Çam, Hediye Paketi, Hediye Yığını, Hediye Kızağı, Dev Yılbaşı Ağacı
 
-Üreticiler: Kedi Yatağı → kedi, Kahve Makinesi → latte, Buzdolabı → bira, Priz → iqos
+Üreticiler: Kedi Yatağı → kedi, Kahve Makinesi → latte, Buzdolabı → bira, Priz → iqos.
+Şömine → yilbasi (M19) başlangıçta yoktur, mağazadan alınır (`SPEC_FAZ5.md` §13).
 
 Sipariş karakterleri: "İpek", "Bilgehan", "Domino" (`orders.json`'da). Ekrandaki siparişlerde aynı
 karakter tekrar etmez (en az sipariş sayısı kadar karakter gerekir). Portreler
@@ -153,7 +155,7 @@ karakter tekrar etmez (en az sipariş sayısı kadar karakter gerekir). Portrele
    Tahtada bulunan istenen item'lar hafifçe vurgulansın.
 5. **Seviye:** XP eşikleri config'den. Seviye atlayınca enerji dolar ve popup çıkar.
 6. **Mağaza:** coin ile +50 enerji. İleride yeni ürünler JSON ile eklenebilsin.
-7. **Gizli final:** 4 zincirin max seviyesi en az bir kez üretilince final ekranı açılsın.
+7. **Gizli final:** 4 zincirin (kedi, latte, bira, iqos) max seviyesi en az bir kez üretilince final ekranı açılsın.
    Metin `config.json` → `finalMessage`. Daha sonra fotoğraf eklenebilsin
    (`finalImage` alanı, opsiyonel).
    - **Gerçek final mesajı ve fotoğrafı repoya girmez** (repo herkese açık): yalnızca GitHub

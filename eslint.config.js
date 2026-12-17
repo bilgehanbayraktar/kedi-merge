@@ -22,6 +22,10 @@ export default tseslint.config(
           selector: 'MemberExpression[property.name=/^(innerHTML|outerHTML|insertAdjacentHTML)$/]',
           message: 'Use textContent / DOM nodes; HTML strings are not allowed.',
         },
+        {
+          selector: 'MemberExpression[property.name="toUpperCase"]',
+          message: 'Turkish text needs toLocaleUpperCase("tr-TR"): use upper() from render/format.',
+        },
       ],
       'no-eval': 'error',
       'no-new-func': 'error',

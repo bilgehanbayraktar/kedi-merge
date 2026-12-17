@@ -28,6 +28,9 @@ export const MIGRATIONS: Migrations = {
       },
     };
   },
+  // Version 4 (M19): the generators the player has. The game adds those on the board when it loads,
+  // and until now there were no others.
+  3: (s) => ({ ...s, state: { ...((s.state ?? {}) as Raw), ownedGenerators: [] } }),
 };
 
 /** The star rule as it was when stars arrived; open orders get what a new one would pay. */
