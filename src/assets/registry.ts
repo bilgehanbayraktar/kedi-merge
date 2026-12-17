@@ -7,7 +7,11 @@ export interface SpriteManifest {
   map: string[];
   decor: string[];
   backgrounds: string[];
+  /** Seasonal replacements by theme id, in the same folders. */
+  themes: Record<string, Partial<SpriteSet>>;
 }
+
+type SpriteSet = Omit<SpriteManifest, 'themes'>;
 
 export const assetKeys = {
   item: (chainId: string, level: number) => `item:${chainId}:${level}`,
@@ -21,13 +25,23 @@ export const assetKeys = {
 
 export interface SpriteFile {
   key: string;
+  /** The theme this file belongs to; undefined for the default sprites. */
+  theme?: string;
   /** Path relative to the sprites folder. */
   path: string;
 }
 
 /** Convention: items/{chainId}_{level}.png, generators/{id}.png, ui/{name}.png, characters/{id}.png,
- * map/{id}.png, decor/{id}.png, backgrounds/{id}.png */
+ * map/{id}.png, decor/{id}.png, backgrounds/{id}.png; the same again under themes/{themeId}/. */
 export function filesFromManifest(m: Partial<SpriteManifest>): SpriteFile[] {
+  const files = filesOf(m);
+  for (const [theme, set] of Object.entries(m.themes ?? {}))
+    for (const f of filesOf(set))
+      files.push({ key: f.key, theme, path: `themes/${theme}/${f.path}` });
+  return files;
+}
+
+function filesOf(m: Partial<SpriteSet>): SpriteFile[] {
   const files: SpriteFile[] = [];
   for (const name of m.items ?? []) {
     const match = /^(.+)_(\d+)$/.exec(name);
@@ -49,13 +63,27 @@ export function filesFromManifest(m: Partial<SpriteManifest>): SpriteFile[] {
   return files;
 }
 
-/** Which visual assets actually exist. Renderers ask this and fall back to placeholders. */
+/** Name of the loaded texture behind a sprite file. */
+export const textureKey = (f: Pick<SpriteFile, 'key' | 'theme'>) =>
+  f.theme ? `theme/${f.theme}/${f.key}` : f.key;
+
+/**
+ * Which visual assets actually exist. Renderers ask for the texture of a key: the active theme's
+ * version, else the default one, else null and they draw a placeholder.
+ */
 export class AssetRegistry {
-  private keys = new Set<string>();
-  add(key: string): void {
-    this.keys.add(key);
+  private textures = new Set<string>();
+  private theme: string | null = null;
+
+  add(key: string, theme?: string): void {
+    this.textures.add(textureKey({ key, theme }));
   }
-  has(key: string): boolean {
-    return this.keys.has(key);
+  setTheme(theme: string | null): void {
+    this.theme = theme;
+  }
+  texture(key: string): string | null {
+    const themed = this.theme && textureKey({ key, theme: this.theme });
+    if (themed && this.textures.has(themed)) return themed;
+    return this.textures.has(key) ? key : null;
   }
 }

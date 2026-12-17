@@ -142,6 +142,16 @@ def shrink(rgb, mask, target):
     return out
 
 
+def keep_largest(obj):
+    """Nesnenin en büyük parçası; çevresine serpilmiş kar taneleri gibi kopuk parçalar atılır."""
+    labels, n = ndimage.label(obj, structure=np.ones((3, 3)))
+    if n < 2:
+        return obj
+    area = np.bincount(labels.ravel())
+    area[0] = 0
+    return labels == area.argmax()
+
+
 def regreen(sprite):
     """İnce iğne yaprakları yeşile döndürür.
 
@@ -209,6 +219,7 @@ def parse_args():
     ap.add_argument("--dilate", type=float, default=0.08, help="genişletme / görsel yüksekliği")
     ap.add_argument("--cuts", help="elle kesim x'leri (kaynak pikseli): x1,x2,...")
     ap.add_argument("--foliage", help="ince yeşil iğneli nesnelerin sıra numaraları: 1,3,...")
+    ap.add_argument("--solo", action="store_true", help="kopuk küçük parçaları at (kar tanesi)")
     args = ap.parse_args()
     if bool(args.names) != bool(args.out_dir):
         ap.error("--names ve --out-dir birlikte verilmeli")
@@ -241,6 +252,8 @@ def main():
             f"Kutular: {debug_path}\n--dilate değerini değiştirin ya da --cuts x1,x2,... verin."
         )
     debug_path.unlink(missing_ok=True)
+    if args.solo:
+        objects = [keep_largest(obj) for obj in objects]
 
     for i, obj in enumerate(objects, 1):
         x0, y0, x1, y1 = bbox(obj)

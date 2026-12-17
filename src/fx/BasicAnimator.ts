@@ -19,6 +19,7 @@ export interface Durations {
 }
 
 const SPARK = 'fx:spark';
+const SPARK_TINTS = [0xffc233, 0xffffff, 0xe86a92];
 const DRAG_SCALE = 1.15;
 const SHAKE_INTENSITY = 0.003;
 const REDUCED_FACTOR = 0.3;
@@ -44,6 +45,7 @@ export class BasicAnimator implements Animator {
     private reducedMotion: boolean,
     /** Cell size relative to the 96 px design size. */
     private unit: number = 1,
+    private sparks: number[] = SPARK_TINTS,
   ) {
     const factor = reducedMotion ? REDUCED_FACTOR : 1;
     this.d = Object.fromEntries(
@@ -272,7 +274,7 @@ export class BasicAnimator implements Animator {
         speed: { min: 90, max: 240 },
         lifespan: 420,
         scale: { start: 1, end: 0 },
-        tint: [0xffc233, 0xffffff, 0xe86a92],
+        tint: this.sparks,
         emitting: false,
       })
       .setDepth(9);

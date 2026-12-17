@@ -4,6 +4,7 @@ import type { EventBus } from '../core/eventBus';
 import type { Game } from '../core/game';
 import type { FullConfig } from '../data/schema';
 import type { AudioService } from '../audio/AudioService';
+import type { SeasonController } from '../platform/season';
 import type { ThemeController } from '../platform/theme';
 import type { SaveSession } from '../platform/save/session';
 import type { Nav } from '../render/nav';
@@ -37,7 +38,8 @@ export interface AppContext {
   ui: UiState;
   nav: Nav;
   theme: ThemeController;
-  /** Set while the theme changes from the settings popup, so it can be shown again. */
+  season: SeasonController;
+  /** Set while the theme or the season changes from the settings popup, so it can be shown again. */
   reopenSettings: boolean;
   /** Locations whose lock still has to be seen breaking on the map. */
   freshUnlocks: Set<string>;

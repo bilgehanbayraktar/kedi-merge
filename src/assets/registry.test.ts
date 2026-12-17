@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AssetRegistry, assetKeys, filesFromManifest } from './registry';
+import { AssetRegistry, assetKeys, filesFromManifest, textureKey } from './registry';
 
 describe('sprite manifest convention', () => {
   it('maps file names to registry keys', () => {
@@ -24,10 +24,47 @@ describe('sprite manifest convention', () => {
     expect(filesFromManifest({})).toEqual([]);
   });
 
-  it('registry only knows added keys', () => {
+  it('finds the same folders again under each theme', () => {
+    const files = filesFromManifest({
+      characters: ['ipek'],
+      themes: { yilbasi: { characters: ['ipek'], items: ['kedi_3'] } },
+    });
+    expect(files.map((f) => [f.theme, f.key, f.path])).toEqual([
+      [undefined, 'char:ipek', 'characters/ipek.png'],
+      ['yilbasi', 'item:kedi:3', 'themes/yilbasi/items/kedi_3.png'],
+      ['yilbasi', 'char:ipek', 'themes/yilbasi/characters/ipek.png'],
+    ]);
+    expect(new Set(files.map(textureKey)).size).toBe(3);
+  });
+});
+
+describe('sprite resolution', () => {
+  const both = assetKeys.char('ipek');
+  const plain = assetKeys.char('domino');
+  const themedOnly = assetKeys.item('kedi', 3);
+  function registry() {
     const r = new AssetRegistry();
-    r.add(assetKeys.item('kedi', 1));
-    expect(r.has('item:kedi:1')).toBe(true);
-    expect(r.has('item:kedi:2')).toBe(false);
+    r.add(both);
+    r.add(plain);
+    r.add(both, 'yilbasi');
+    r.add(themedOnly, 'yilbasi');
+    return r;
+  }
+
+  it('goes theme, then default, then placeholder', () => {
+    const r = registry();
+    r.setTheme('yilbasi');
+    expect(r.texture(both)).toBe(textureKey({ key: both, theme: 'yilbasi' }));
+    expect(r.texture(themedOnly)).toBe(textureKey({ key: themedOnly, theme: 'yilbasi' }));
+    expect(r.texture(plain)).toBe(plain);
+    expect(r.texture('item:kedi:4')).toBeNull();
+  });
+
+  it('never shows theme sprites without that theme', () => {
+    const r = registry();
+    expect(r.texture(both)).toBe(both);
+    expect(r.texture(themedOnly)).toBeNull();
+    r.setTheme('baska');
+    expect(r.texture(both)).toBe(both);
   });
 });

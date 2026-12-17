@@ -27,8 +27,8 @@ export function makeIcon(
   size: number,
 ): Phaser.GameObjects.Container {
   const box = scene.add.container(x, y);
-  const key = assetKeys.ui(name);
-  if (assets.has(key)) {
+  const key = assets.texture(assetKeys.ui(name));
+  if (key) {
     box.add(scene.add.image(0, 0, key).setDisplaySize(size, size));
     return box;
   }
@@ -54,8 +54,8 @@ export function makePortrait(
   size: number,
 ): Phaser.GameObjects.Container {
   const box = scene.add.container(x, y);
-  const key = assetKeys.char(id);
-  if (assets.has(key)) {
+  const key = assets.texture(assetKeys.char(id));
+  if (key) {
     box.add(scene.add.image(0, 0, key).setDisplaySize(size, size));
     return box;
   }

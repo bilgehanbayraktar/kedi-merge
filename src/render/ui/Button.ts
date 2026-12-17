@@ -21,6 +21,7 @@ export class Button extends Phaser.GameObjects.Container {
   private readonly boxW: number;
   private readonly boxH: number;
   private fill: number;
+  private readonly textColor: string;
 
   constructor(
     scene: Phaser.Scene,
@@ -36,11 +37,12 @@ export class Button extends Phaser.GameObjects.Container {
     this.boxW = w;
     this.boxH = h;
     this.fill = opts.fill ?? COLORS.accent;
+    this.textColor = opts.textColor ?? COLORS.textLight;
     this.bg = scene.add.graphics();
     this.label = makeText(scene, 0, 0, text, {
       fontSize: `${opts.fontSize ?? 26}px`,
       fontStyle: 'bold',
-      color: opts.textColor ?? COLORS.textLight,
+      color: this.textColor,
     }).setOrigin(0.5);
     this.add([this.bg, this.label]);
     this.setSize(w, h);
@@ -81,6 +83,7 @@ export class Button extends Phaser.GameObjects.Container {
     const { boxW: w, boxH: h } = this;
     const fill = this.enabled ? this.fill : COLORS.disabled;
     const r = Math.min(RADIUS, h / 2);
+    this.label.setColor(this.enabled ? this.textColor : COLORS.disabledText);
     this.bg.clear();
     // A darker lip under the face makes it read as pressable.
     this.bg.fillStyle(darken(fill, 0.8), 1).fillRoundedRect(-w / 2, -h / 2 + 5, w, h, r);

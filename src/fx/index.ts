@@ -14,10 +14,12 @@ export function createAnimator(
   scene: Phaser.Scene,
   config: AnimatorConfig,
   unit: number,
+  /** Colours of the merge sparks; the animator's own when left out. */
+  sparks?: number[],
 ): Animator {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   return config.type === 'basic'
-    ? new BasicAnimator(scene, config.durations, reduced, unit)
+    ? new BasicAnimator(scene, config.durations, reduced, unit, sparks)
     : new NoopAnimator();
 }
 

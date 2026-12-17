@@ -1,9 +1,12 @@
 import { addDebugButton, openDebugPanel } from '../debug/panel';
 import { copyText, openTextDialog } from '../platform/textDialog';
+import { SnowOverlay } from '../fx/SnowOverlay';
+import type { SeasonPreference } from '../platform/season';
 import type { ThemePreference } from '../platform/theme';
 import { ItemRenderer } from '../render/ItemRenderer';
 import type { Tab } from '../render/nav';
 import { shopNews } from '../render/shopNews';
+import { seasonLook } from '../render/theme';
 import { finalPopup } from '../render/ui/dialogs';
 import { Hud } from '../render/ui/Hud';
 import { makeIcon } from '../render/ui/icon';
@@ -14,6 +17,8 @@ import { Toast } from '../render/ui/Toast';
 import { AppScene } from './AppScene';
 
 const FINAL_IMAGE = 'final:image';
+/** Over the bars, the board and the map; popups start at 1000. */
+const SNOW_DEPTH = 900;
 
 /** Scenes that make up each tab. Shell stays on top of all of them. */
 const TAB_SCENES: Record<Tab, readonly string[]> = {
@@ -30,6 +35,9 @@ export class ShellScene extends AppScene {
   /** Popups waiting their turn; one shows whenever nothing else is open. */
   private queue: (() => void)[] = [];
   private badgesDirty = true;
+  private snow: SnowOverlay | null = null;
+  /** Changed by the developer panel only. */
+  private snowDensity = 1;
 
   constructor() {
     super('Shell');
@@ -43,6 +51,7 @@ export class ShellScene extends AppScene {
     this.watchProgress();
     this.keepTime();
     this.watchShop();
+    this.letItSnow();
     if (import.meta.env.DEV) this.own(addDebugButton(() => this.openDebug()));
     // Restarted (theme change): show the same tab and settings again.
     if (this.ctx.nav.tab !== 'play') this.show(this.ctx.nav.tab);
@@ -52,7 +61,8 @@ export class ShellScene extends AppScene {
     }
   }
 
-  override update(): void {
+  override update(time: number): void {
+    this.snow?.update(time);
     // Core events fire mid-operation; react once per frame instead.
     if (this.badgesDirty) {
       this.badgesDirty = false;
@@ -71,6 +81,15 @@ export class ShellScene extends AppScene {
         else if (!this.scene.isActive(key)) this.scene.launch(key);
       }
     }
+  }
+
+  /** Not for players who asked for less motion. */
+  private letItSnow(): void {
+    this.snow = null;
+    const look = seasonLook();
+    if (!look || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const { snow } = this.ctx.config.season;
+    this.snow = new SnowOverlay(this, snow, look.flake, SNOW_DEPTH, this.snowDensity);
   }
 
   private createHud(): void {
@@ -250,6 +269,18 @@ export class ShellScene extends AppScene {
         window.location.reload();
       },
       showFinal: () => this.showFinal(),
+      nextSeason: () => {
+        const order: SeasonPreference[] = ['auto', 'on', 'off'];
+        const { season } = this.ctx;
+        season.set(order[(order.indexOf(season.preference) + 1) % order.length]!);
+        this.ctx.toast(`Sezon: ${season.preference} (${season.active ?? 'kapalı'})`);
+      },
+      nextSnow: () => {
+        const order = [1, 2, 0, 0.5];
+        this.snowDensity = order[(order.indexOf(this.snowDensity) + 1) % order.length]!;
+        this.snow?.setDensity(this.snowDensity);
+        return this.snow ? `Kar: ${this.snow.count} tane` : 'Kar kapalı (sezon ya da hareket)';
+      },
       onOpen: () => ui.openModal(),
       onClose: () => ui.closeModal(),
     });
@@ -261,6 +292,8 @@ export class ShellScene extends AppScene {
     settingsPopup(this, ui, {
       theme: this.ctx.theme.preference,
       setTheme: (preference) => this.setTheme(preference),
+      season: this.ctx.season.preference,
+      setSeason: (preference) => this.setSeason(preference),
       settings: () => save.settings,
       toggle: (key) => {
         const on = !save.settings[key];
@@ -277,9 +310,17 @@ export class ShellScene extends AppScene {
   }
 
   private setTheme(preference: ThemePreference): void {
-    // A visible change rebuilds the scenes; the popup comes back either way.
+    this.changeLook(() => this.ctx.theme.set(preference));
+  }
+
+  private setSeason(preference: SeasonPreference): void {
+    this.changeLook(() => this.ctx.season.set(preference));
+  }
+
+  /** A visible change rebuilds the scenes; the settings popup comes back either way. */
+  private changeLook(change: () => boolean): void {
     this.ctx.reopenSettings = true;
-    if (this.ctx.theme.set(preference)) return;
+    if (change()) return;
     this.ctx.reopenSettings = false;
     this.openSettings();
   }

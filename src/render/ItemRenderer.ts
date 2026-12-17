@@ -37,8 +37,8 @@ export class ItemRenderer {
   /** The picture of an item (sprite or placeholder), ENTITY_SIZE wide, centred on its origin. */
   itemArt(chainId: string, level: number): Phaser.GameObjects.Container {
     const art = this.scene.add.container(0, 0);
-    const key = assetKeys.item(chainId, level);
-    if (this.assets.has(key)) {
+    const key = this.assets.texture(assetKeys.item(chainId, level));
+    if (key) {
       art.add(this.scene.add.image(0, 0, key).setDisplaySize(ENTITY_SIZE, ENTITY_SIZE));
       return art;
     }
@@ -88,8 +88,8 @@ export class ItemRenderer {
   /** The picture of a generator, under the same rules as `itemArt`. */
   generatorArt(generatorId: string): Phaser.GameObjects.Container {
     const art = this.scene.add.container(0, 0);
-    const key = assetKeys.generator(generatorId);
-    if (this.assets.has(key)) {
+    const key = this.assets.texture(assetKeys.generator(generatorId));
+    if (key) {
       art.add(this.scene.add.image(0, 0, key).setDisplaySize(ENTITY_SIZE, ENTITY_SIZE));
       return art;
     }

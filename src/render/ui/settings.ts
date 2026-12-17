@@ -1,5 +1,6 @@
 import type Phaser from 'phaser';
 import type { Settings } from '../../platform/save/types';
+import type { SeasonPreference } from '../../platform/season';
 import type { ThemePreference } from '../../platform/theme';
 import { COLORS } from '../theme';
 import { Button } from './Button';
@@ -12,12 +13,19 @@ const THEMES: { value: ThemePreference; label: string }[] = [
   { value: 'dark', label: 'Koyu' },
   { value: 'auto', label: 'Otomatik' },
 ];
-/** Height of the theme chooser above the other rows. */
-const THEME_ROW = 130;
+const SEASONS: { value: SeasonPreference; label: string }[] = [
+  { value: 'auto', label: 'Otomatik' },
+  { value: 'on', label: 'Açık' },
+  { value: 'off', label: 'Kapalı' },
+];
+/** Height of one chooser (theme, season) above the other rows. */
+const CHOOSER = 124;
 
 export interface SettingsActions {
   theme: ThemePreference;
   setTheme: (preference: ThemePreference) => void;
+  season: SeasonPreference;
+  setSeason: (preference: SeasonPreference) => void;
   settings: () => Readonly<Settings>;
   toggle: (key: 'sound' | 'music') => void;
   exportSave: () => void;
@@ -52,44 +60,44 @@ export function settingsPopup(scene: Phaser.Scene, ui: UiState, actions: Setting
   let taps = 0;
   const box = openModal(scene, ui, {
     title: 'Ayarlar',
-    height: 220 + THEME_ROW + rows.length * row,
+    height: 220 + CHOOSER * 2 + rows.length * row,
     onTitleTap: () => {
       if (!actions.openDebug || ++taps < 5) return;
       box.close();
       actions.openDebug();
     },
   });
-  const heading = makeText(
-    scene,
-    box.cx,
-    box.top + 112,
-    actions.theme === 'auto' ? 'Tema (cihaz ayarı)' : 'Tema',
-    { fontSize: '26px', fontStyle: 'bold' },
-  ).setOrigin(0.5);
-  box.root.add(heading);
-  THEMES.forEach((theme, i) => {
-    const active = theme.value === actions.theme;
+  /** A heading over three buttons, the current choice highlighted. */
+  const chooser = <T extends string>(
+    y: number,
+    title: string,
+    options: { value: T; label: string }[],
+    current: T,
+    choose: (value: T) => void,
+  ) => {
     box.root.add(
-      new Button(
-        scene,
-        box.cx + (i - 1) * 164,
-        box.top + 168,
-        152,
-        66,
-        theme.label,
-        () => {
-          box.close();
-          actions.setTheme(theme.value);
-        },
-        active ? { fontSize: 24 } : { fontSize: 24, fill: COLORS.disabled, textColor: COLORS.text },
-      ),
+      makeText(scene, box.cx, y, title, { fontSize: '26px', fontStyle: 'bold' }).setOrigin(0.5),
     );
-  });
+    options.forEach(({ value, label }, i) => {
+      const run = () => {
+        box.close();
+        choose(value);
+      };
+      const look =
+        value === current
+          ? { fontSize: 24 }
+          : { fontSize: 24, fill: COLORS.disabled, textColor: COLORS.text };
+      box.root.add(new Button(scene, box.cx + (i - 1) * 164, y + 54, 152, 66, label, run, look));
+    });
+  };
+  const themeTitle = actions.theme === 'auto' ? 'Tema (cihaz ayarı)' : 'Tema';
+  chooser(box.top + 112, themeTitle, THEMES, actions.theme, actions.setTheme);
+  chooser(box.top + 112 + CHOOSER, 'Sezon teması', SEASONS, actions.season, actions.setSeason);
   rows.forEach((entry, i) => {
     const button: Button = new Button(
       scene,
       box.cx,
-      box.top + 135 + THEME_ROW + i * row,
+      box.top + 135 + CHOOSER * 2 + i * row,
       400,
       70,
       entry.label(),

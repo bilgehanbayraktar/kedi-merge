@@ -226,9 +226,8 @@ export class ShopScene extends AppScene {
         this.finish(game.buyShopItem(item.id, now(), chain.id));
       });
       box.root.add(button);
-      const sprite = assetKeys.item(chain.id, 1);
-      if (assets.has(sprite))
-        box.root.add(shell.add.image(box.cx - 168, y, sprite).setDisplaySize(72, 72));
+      const sprite = assets.texture(assetKeys.item(chain.id, 1));
+      if (sprite) box.root.add(shell.add.image(box.cx - 168, y, sprite).setDisplaySize(72, 72));
     });
     box.root.add(
       new Button(shell, box.cx, box.top + box.height - 52, 220, 64, 'Vazgeç', box.close, {

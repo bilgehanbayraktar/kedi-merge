@@ -5,7 +5,8 @@ import { cellAt, cellCenter, computeBoard, dropCell, type Board } from '../rende
 import type { EntityView } from '../render/EntityView';
 import { ItemRenderer } from '../render/ItemRenderer';
 import { burst } from '../render/burst';
-import { COLORS, ENTITY_SIZE } from '../render/theme';
+import { COLORS, ENTITY_SIZE, hexToInt, seasonLook } from '../render/theme';
+import { drawGarland, drawSnowdrifts, iceTexture } from '../render/winterBoard';
 import { confirmPopup } from '../render/ui/Popup';
 import { makeText } from '../render/ui/text';
 import { cellId } from '../core/game';
@@ -13,7 +14,7 @@ import { AppScene } from './AppScene';
 
 /** Pointer travel (game px) after which a press becomes a drag instead of a tap. */
 const DRAG_THRESHOLD = 12;
-const DEPTH = { tiles: 0, needed: 0.5, selection: 1, entity: 2, dragged: 10 };
+const DEPTH = { tiles: 0, needed: 0.5, selection: 1, garland: 1.5, entity: 2, dragged: 10 };
 
 interface Press {
   pointerId: number;
@@ -45,7 +46,12 @@ export class GameScene extends AppScene {
 
   create(): void {
     this.board = computeBoard(this.ctx.game.cols, this.ctx.game.rows);
-    this.animator = createAnimator(this, this.ctx.config.animator, this.board.cell / ENTITY_SIZE);
+    this.animator = createAnimator(
+      this,
+      this.ctx.config.animator,
+      this.board.cell / ENTITY_SIZE,
+      seasonLook()?.sparks,
+    );
     this.itemRenderer = new ItemRenderer(
       this,
       this.ctx.game.content,
@@ -183,23 +189,29 @@ export class GameScene extends AppScene {
 
   private drawLocks(): void {
     const size = this.board.cell - 4;
+    const season = seasonLook();
+    const ice = season && iceTexture(this, size, season);
+    const color = hexToInt(COLORS.lockText);
     for (let i = 0; i < this.board.cols * this.board.rows; i++) {
       const lock = this.ctx.game.lockAt(i);
       if (!lock) continue;
       const { x, y } = cellCenter(i, this.board);
       const g = this.add.graphics();
-      g.fillStyle(COLORS.lockCover, 0.8).fillRoundedRect(-size / 2, -size / 2, size, size, 16);
+      if (!ice)
+        g.fillStyle(COLORS.lockCover, 0.8).fillRoundedRect(-size / 2, -size / 2, size, size, 16);
       // Padlock
-      g.lineStyle(6, COLORS.paper, 1).beginPath();
+      g.lineStyle(6, color, 1).beginPath();
       g.arc(0, -18, 11, Math.PI, 0).strokePath();
       g.lineBetween(-11, -18, -11, -8).lineBetween(11, -18, 11, -8);
-      g.fillStyle(COLORS.paper, 1).fillRoundedRect(-18, -12, 36, 26, 6);
+      g.fillStyle(color, 1).fillRoundedRect(-18, -12, 36, 26, 6);
       const level = makeText(this, 0, size / 2 - 20, `Sv ${lock.unlockLevel}`, {
         fontSize: '22px',
         fontStyle: 'bold',
-        color: COLORS.textLight,
+        color: COLORS.lockText,
       }).setOrigin(0.5);
-      this.locks.set(i, this.add.container(x, y, [g, level]).setDepth(DEPTH.tiles));
+      const cover = this.add.container(x, y, [g, level]).setDepth(DEPTH.tiles);
+      if (ice) cover.addAt(this.add.image(0, 0, ice), 0);
+      this.locks.set(i, cover);
     }
   }
 
@@ -380,6 +392,11 @@ export class GameScene extends AppScene {
       g.fillStyle(even ? COLORS.tileA : COLORS.tileB, 1);
       g.fillRoundedRect(centre.x - cell / 2 + 2, centre.y - cell / 2 + 2, cell - 4, cell - 4, 16);
     }
+    const season = seasonLook();
+    if (!season) return;
+    drawSnowdrifts(this, this.board, season).setDepth(DEPTH.tiles);
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    drawGarland(this, this.board, season, still).setDepth(DEPTH.garland);
   }
 
   private drawHighlight(): void {

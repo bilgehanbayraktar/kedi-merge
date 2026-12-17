@@ -1,4 +1,5 @@
 // Scans public/sprites/** and writes public/sprites/manifest.json (names without extension).
+// themes/{id}/ holds seasonal replacements under the same sub folders.
 import { readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,18 +13,24 @@ const scan = (dir) =>
         .sort()
     : [];
 
+const FOLDERS = ['items', 'generators', 'ui', 'characters', 'map', 'decor', 'backgrounds'];
+const sprites = (prefix = '') =>
+  Object.fromEntries(FOLDERS.map((folder) => [folder, scan(join(prefix, folder))]));
+
+const themesRoot = join(root, 'themes');
+const themes = existsSync(themesRoot)
+  ? readdirSync(themesRoot, { withFileTypes: true })
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => entry.name)
+      .sort()
+  : [];
 const manifest = {
-  items: scan('items'),
-  generators: scan('generators'),
-  ui: scan('ui'),
-  characters: scan('characters'),
-  map: scan('map'),
-  decor: scan('decor'),
-  backgrounds: scan('backgrounds'),
+  ...sprites(),
+  themes: Object.fromEntries(themes.map((id) => [id, sprites(join('themes', id))])),
 };
 writeFileSync(join(root, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
 console.log(
   `sprites manifest: ${Object.entries(manifest)
-    .map(([k, v]) => `${k}=${v.length}`)
+    .map(([k, v]) => `${k}=${Array.isArray(v) ? v.length : Object.keys(v).join(',')}`)
     .join(' ')}`,
 );

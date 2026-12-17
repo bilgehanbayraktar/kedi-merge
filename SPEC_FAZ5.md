@@ -58,7 +58,7 @@ Yıldızların sayaca uçuşu, dekorun pop-in + partikül ile belirmesi, lokasyo
 - M17: Sprite entegrasyonu, konum ayarlama overlay'i, doku filtreleri
 - M18: Animasyon cilası, debug paneli (yıldız ekle, seviye ayarla, tüm lokasyonları aç), dengeleme, deploy
 - M19: Yılbaşı zinciri ve Şömine (§13), kolaylaşan yıldızlar, Şanti isimleri, Ek Üretici'nin kaldırılması
-- M20 (henüz başlamadı): karakterlerin yılbaşı sürümü, sezon teması, kar efekti
+- M20: Sezon teması altyapısı (15 Aralık - 6 Ocak, Ayarlar'da Otomatik / Açık / Kapalı), kış tahtası, kar efekti, karakterlerin yılbaşı sürümü
 
 ## 11. Asset konvansiyonları
 - `public/sprites/map/{ev,kafe,bar,balkon}.png` (128 px)

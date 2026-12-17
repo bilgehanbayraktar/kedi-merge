@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { AssetRegistry, filesFromManifest, type SpriteManifest } from './registry';
+import { AssetRegistry, filesFromManifest, textureKey, type SpriteManifest } from './registry';
 
 /**
  * Single place that loads sprites. Missing manifest or files never throw: they just stay
@@ -22,7 +22,7 @@ export class AssetLoader {
     if (files.length === 0) return registry;
 
     await new Promise<void>((resolve) => {
-      for (const f of files) scene.load.image(f.key, `${base}${f.path}`);
+      for (const f of files) scene.load.image(textureKey(f), `${base}${f.path}`);
       scene.load.once('complete', () => resolve());
       scene.load.on('loaderror', () => {
         /* ignore, handled by textures.exists below */
@@ -31,12 +31,13 @@ export class AssetLoader {
     });
 
     for (const f of files) {
-      if (!scene.textures.exists(f.key)) continue;
+      const texture = textureKey(f);
+      if (!scene.textures.exists(texture)) continue;
       // Backgrounds are paintings, and icons are drawn far below their size: nearest scaling
       // would make both jagged.
       if (f.key.startsWith('bg:') || f.key.startsWith('ui:'))
-        scene.textures.get(f.key).setFilter(Phaser.Textures.FilterMode.LINEAR);
-      registry.add(f.key);
+        scene.textures.get(texture).setFilter(Phaser.Textures.FilterMode.LINEAR);
+      registry.add(f.key, f.theme);
     }
     return registry;
   }

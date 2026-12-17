@@ -9,6 +9,7 @@ import { SaveSession, SAVE_DELAY_MS } from './session';
 import { KEYS, SaveStore, type KeyValue } from './store';
 import { DEFAULT_SETTINGS } from './types';
 import { THEME_KEY } from '../theme';
+import { SEASON_KEY } from '../season';
 
 const { content } = loadGameData();
 
@@ -327,7 +328,7 @@ describe('save session', () => {
 
 describe('hardening', () => {
   it('keeps every storage key under the app prefix', () => {
-    for (const key of [...Object.values(KEYS), THEME_KEY])
+    for (const key of [...Object.values(KEYS), THEME_KEY, SEASON_KEY])
       expect(key.startsWith('kedi-merge:')).toBe(true);
   });
 

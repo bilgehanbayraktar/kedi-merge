@@ -94,5 +94,20 @@
     "ev",
     "harita",
     "kafe"
-  ]
+  ],
+  "themes": {
+    "yilbasi": {
+      "items": [],
+      "generators": [],
+      "ui": [],
+      "characters": [
+        "bilgehan",
+        "domino",
+        "ipek"
+      ],
+      "map": [],
+      "decor": [],
+      "backgrounds": []
+    }
+  }
 }

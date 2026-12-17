@@ -9,6 +9,10 @@ export interface DebugDeps {
   now: () => number;
   resetSave: () => void;
   showFinal: () => void;
+  /** Automatic, on, off, and round again; rebuilds the scenes. */
+  nextSeason: () => void;
+  /** Steps through snow densities; says how much falls now. */
+  nextSnow: () => string;
   onOpen: () => void;
   onClose: () => void;
 }
@@ -77,6 +81,15 @@ export const debugActions: Action[] = [
         game.grantGenerator('somine')
       ],
   },
+  {
+    label: 'Sezon modu',
+    closes: true,
+    run: ({ nextSeason }) => {
+      nextSeason();
+      return '';
+    },
+  },
+  { label: 'Kar yoğunluğu', run: ({ nextSnow }) => nextSnow() },
   {
     label: 'İstenen itemleri ekle',
     run: ({ game }) => {

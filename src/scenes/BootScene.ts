@@ -9,7 +9,9 @@ export class BootScene extends Phaser.Scene {
   }
   create(): void {
     void AssetLoader.load(this).then((assets) => {
-      getContext(this).assets = assets;
+      const ctx = getContext(this);
+      assets.setTheme(ctx.season.active);
+      ctx.assets = assets;
       this.scene.start('Game');
       hideSplash();
     });

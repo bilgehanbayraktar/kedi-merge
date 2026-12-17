@@ -12,19 +12,30 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="theme-color" content="#fde7ef" />
     <script>
-      // Before anything paints: the chosen theme (or the device's), so there is no light flash.
+      // Before anything paints: the chosen theme (or the device's) and the season, so there is no
+      // flash of other colours. The dates and colours repeat config.json and palette.ts (tested).
       (function () {
         var choice = null;
+        var season = null;
         try {
           choice = localStorage.getItem('kedi-merge:theme');
+          season = localStorage.getItem('kedi-merge:season');
         } catch (e) {}
+        var now = new Date();
+        var two = function (n) {
+          return (n < 10 ? '0' : '') + n;
+        };
+        var day = two(now.getMonth() + 1) + '-' + two(now.getDate());
+        var winter = season === 'on' || (season !== 'off' && (day >= '12-15' || day <= '01-06'));
         var dark =
           choice === 'dark' ||
           (choice !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-        if (!dark) return;
-        document.documentElement.dataset.theme = 'dark';
-        document.documentElement.style.setProperty('--bg', '#261820');
-        document.querySelector('meta[name="theme-color"]').setAttribute('content', '#261820');
+        if (dark) document.documentElement.dataset.theme = 'dark';
+        if (winter) document.documentElement.dataset.season = 'yilbasi';
+        if (!dark && !winter) return;
+        var bg = winter ? (dark ? '#111c28' : '#e3eff6') : '#261820';
+        document.documentElement.style.setProperty('--bg', bg);
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', bg);
       })();
     </script>
     <meta name="apple-mobile-web-app-title" content="Kedi Merge" />
@@ -131,6 +142,28 @@
       }
       html[data-theme='dark'] #splash .fill {
         background: #ac4269;
+      }
+      html[data-season='yilbasi'] #splash {
+        color: #1f3d52;
+      }
+      html[data-season='yilbasi'] #splash img {
+        content: url('/sprites/themes/yilbasi/characters/ipek.png');
+      }
+      html[data-season='yilbasi'] #splash .bar {
+        border-color: #9dc3da;
+      }
+      html[data-season='yilbasi'] #splash .fill {
+        background: #c22f3c;
+      }
+      html[data-season='yilbasi'][data-theme='dark'] #splash {
+        color: #eaf3f9;
+      }
+      html[data-season='yilbasi'][data-theme='dark'] #splash .bar {
+        border-color: #46647c;
+        background: #1d2e3e;
+      }
+      html[data-season='yilbasi'][data-theme='dark'] #splash .fill {
+        background: #b5323f;
       }
     </style>
   </head>

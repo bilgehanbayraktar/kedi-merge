@@ -96,8 +96,8 @@ export function drawLocation(
 
 /** The painting, with its top and bottom rows stretched over what it does not cover. */
 function drawRoom(scene: Phaser.Scene, assets: AssetRegistry, id: string, top: number): void {
-  const bg = assetKeys.bg(id);
-  if (!assets.has(bg)) {
+  const bg = assets.texture(assetKeys.bg(id));
+  if (!bg) {
     const [wall, floor] = ROOMS[id] ?? [0xfbe4d0, 0xd9ab7e];
     const room = scene.add.graphics();
     room.fillStyle(shade(wall), 1).fillRect(0, 0, MAP_WIDTH, top + 480);
@@ -132,8 +132,8 @@ export function drawDecor(
   look: { scale: number; flipX: boolean; layer: SlotDef['layer'] } = POPUP_LOOK,
 ): Phaser.GameObjects.Container {
   const box = scene.add.container(x, y);
-  const key = assetKeys.decor(task.decorId);
-  if (assets.has(key)) {
+  const key = assets.texture(assetKeys.decor(task.decorId));
+  if (key) {
     const image = scene.add
       .image(0, 0, key)
       .setOrigin(0.5, BASE_ORIGIN)

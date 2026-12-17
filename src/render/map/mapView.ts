@@ -31,8 +31,8 @@ export function drawMap(
   const under = scene.add.graphics();
   under.fillStyle(COLORS.sky, 1).fillRect(0, -LAYOUT.gameHeight, MAP_WIDTH, LAYOUT.gameHeight);
   under.fillStyle(COLORS.grass, 1).fillRect(0, MAP_HEIGHT, MAP_WIDTH, LAYOUT.gameHeight);
-  const bg = assetKeys.bg('harita');
-  if (assets.has(bg)) scene.add.image(0, 0, bg).setOrigin(0).setDisplaySize(MAP_WIDTH, MAP_HEIGHT);
+  const bg = assets.texture(assetKeys.bg('harita'));
+  if (bg) scene.add.image(0, 0, bg).setOrigin(0).setDisplaySize(MAP_WIDTH, MAP_HEIGHT);
   else under.fillRect(0, 0, MAP_WIDTH, MAP_HEIGHT);
   dimBackground(scene, 0, 0);
 
@@ -78,8 +78,8 @@ function drawNode(
   unlocked: boolean,
 ): void {
   const { x, y } = location.node;
-  const key = assetKeys.map(location.id);
-  if (assets.has(key)) {
+  const key = assets.texture(assetKeys.map(location.id));
+  if (key) {
     scene.add
       .image(x, y + 1, unlocked ? key : grayscale(scene, key))
       .setOrigin(0.5, 1)

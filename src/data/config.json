@@ -64,6 +64,22 @@
     }
   },
   "theme": { "darkDim": 0.35 },
+  "season": {
+    "id": "yilbasi",
+    "mode": "auto",
+    "start": "12-15",
+    "end": "01-06",
+    "snow": {
+      "count": 55,
+      "minCount": 15,
+      "minFps": 45,
+      "nearShare": 0.4,
+      "size": [4, 9],
+      "alpha": [0.5, 0.9],
+      "speed": [40, 110],
+      "sway": [10, 26]
+    }
+  },
   "hintText": "Aynı iki şeyi üst üste sürükle!",
   "finalMessage": "Tebrikler! Tüm zincirleri tamamladın."
 }

@@ -1,7 +1,8 @@
 /// <reference types="node" />
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { DARK, LIGHT, type Palette } from './palette';
+import config from '../data/config.json';
+import { DARK, LIGHT, SEASONS, type Palette } from './palette';
 
 const toInt = (c: number | string) => (typeof c === 'number' ? c : parseInt(c.slice(1), 16));
 
@@ -51,5 +52,36 @@ describe('palettes', () => {
     const html = readFileSync('index.html', 'utf8');
     expect(html).toContain(hex(LIGHT.bg));
     expect(html).toContain(hex(DARK.bg));
+  });
+});
+
+describe('season palettes', () => {
+  const { id, mode, start, end } = config.season;
+  const looks = Object.entries(SEASONS).flatMap(([season, themes]) =>
+    Object.entries(themes).map(([theme, look]) => [`${season} ${theme}`, look] as const),
+  );
+
+  it('the configured season has a look', () => {
+    expect(SEASONS[id]).toBeDefined();
+  });
+
+  it.each(looks)('%s: every text reads on what is behind it (4.5:1)', (_, { palette: p, ice }) => {
+    const pairs: [string, number[]][] = [
+      [p.text, [p.bg, p.panel, p.tileA, p.tileB, p.tabActive, p.boardBg, p.disabled]],
+      [p.textLight, [p.accent, p.accentDark, p.ready, p.badge, p.toastBg]],
+      [p.disabledText, [p.disabled]],
+      [p.lockText, ice],
+    ];
+    for (const [text, fills] of pairs)
+      for (const fill of fills)
+        expect(contrast(text, fill), `${text} on ${hex(fill)}`).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('index.html knows the same season', () => {
+    const html = readFileSync('index.html', 'utf8');
+    expect(mode).toBe('auto'); // what the page assumes when nothing was chosen
+    expect(html).toContain(`day >= '${start}' || day <= '${end}'`);
+    expect(html).toContain(`dataset.season = '${id}'`);
+    for (const look of Object.values(SEASONS[id]!)) expect(html).toContain(hex(look.palette.bg));
   });
 });

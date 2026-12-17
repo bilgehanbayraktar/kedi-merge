@@ -1,7 +1,7 @@
 # Kedi Merge
 
 Merge City tarzı 2D web oyunu. iPhone Safari'de PWA olarak oynanır, kişisel hediye. Tüm UI metinleri Türkçe.
-Durum: **Faz 1 (MVP) ve Faz 5 (harita, görevler, mağaza v2: M11–M18) bitti, canlıda.** M19 (Yılbaşı zinciri + Şömine) tamam. Sıradaki **M20, henüz başlamadı**: karakterlerin yılbaşı sürümü (sheet hazır: `tools/sheets/karakter_yilbasi.jpeg`), sezon teması, kar efekti. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
+Durum: **Faz 1 (MVP) ve Faz 5 (harita, görevler, mağaza v2: M11–M18) bitti, canlıda.** M19 (Yılbaşı zinciri + Şömine) ve M20 (sezon teması, kar, karakterlerin yılbaşı sürümü) tamam. Faz 3, 4 ve 6'nın geri kalanı implemente edilmez.
 
 Teknik spesifikasyon ve yol haritası: `SPEC.md` (MVP) ve `SPEC_FAZ5.md` (şu anki faz; çelişirse Faz 5 geçerli). Gerçek final mesajı ve fotoğrafı repoya yazılmaz, yalnızca GitHub secret'ında durur.
 
@@ -29,7 +29,7 @@ Katmanlar tek yönlüdür: `core` hiçbir şeye bağımlı değil; diğerleri co
 
 - **Event'ler:** Core durum değişikliklerini tipli domain event olarak yayınlar. Tüm isim ve payload tipleri yalnızca `src/core/events.ts` içinde. Yeni özellik = yeni abone; core değişmez.
 - **Core animasyonu beklemez.** Durum anında güncellenir, animasyon sadece görseldir.
-- **Asset registry:** anahtarlar `item:kedi:3`, `generator:kahve_makinesi`, `ui:coin`, `char:sevgilim`. Sprite yoksa placeholder; ikisi aynı boyut/hizayı kullanır.
+- **Asset registry:** anahtarlar `item:kedi:3`, `generator:kahve_makinesi`, `ui:coin`, `char:sevgilim`. Görsel `assets.texture(anahtar)` ile istenir: sezon teması → varsayılan → `null` (placeholder); hepsi aynı boyut/hizayı kullanır.
 - **Sprite dosyaları:** `public/sprites/items/{zincirId}_{seviye}.png`, `generators/{id}.png`, `ui/{isim}.png`, `characters/{id}.png`. 128x128 (karakter dahil), şeffaf, pixel art. `npm run sprites:manifest` manifesti üretir. Eksik dosya hata vermez.
 - **JSON şemaları:** açılışta doğrulanır (zod); dev modda net hata mesajı.
 - **Kayıt:** localStorage, `saveVersion`. Yeni kayıt alanı = `src/platform/save/migrations.ts`'e migrasyon. 500 ms debounce + `visibilitychange`'de anında kayıt. Bozuk kayıtta `save_backup`, o da bozuksa sıfırdan.
@@ -60,6 +60,7 @@ tools/.venv/bin/python tools/slice_sheet.py tools/sheets/{zincir}.jpeg --chain {
 tools/.venv/bin/python tools/slice_sheet.py tools/sheets/{ad}.jpeg --names a,b --out-dir public/sprites/{klasör}   # seviyesiz (üretici: --fill 1.0; ui: --size 64)
 tools/.venv/bin/python tools/slice_sheet.py tools/sheets/yilbasi.jpeg --chain yilbasi --dilate 0.02 --colors 96 --foliage 1   # ince yeşil iğneler grileşirse --foliage
 tools/.venv/bin/python tools/slice_sheet.py tools/sheets/somine.jpeg --names somine --out-dir public/sprites/generators --fill 1.0 --colors 64
+tools/.venv/bin/python tools/slice_sheet.py tools/sheets/karakter_yilbasi.jpeg --names ipek,bilgehan,domino --out-dir public/sprites/themes/yilbasi/characters --fill 1.0 --colors 64 --dilate 0.02 --solo   # --solo: çevredeki kopuk kar tanelerini atar
 ```
 
 Her milestone sonunda `lint`, `test`, `build` geçmeli ve git commit atılmalı.
@@ -118,7 +119,7 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 ## Animasyon ve debug (M18)
 
 - `starFly`, `unlock`, `decorPop`, `popup` süreleri `config.animator.durations`'ta. Kilit kırılması, lokasyon popup'ı kapanınca haritada oynar (`ctx.freshUnlocks`).
-- Debug paneli: yıldız ekle, seviye ayarla (yalnızca yukarı), tüm lokasyonları aç, Şömine'yi ver.
+- Debug paneli: yıldız ekle, seviye ayarla (yalnızca yukarı), tüm lokasyonları aç, Şömine'yi ver, sezon modu, kar yoğunluğu.
 
 ## Konum ayarlama (M17)
 
@@ -129,6 +130,15 @@ Statik dosyalar her zaman `import.meta.env.BASE_URL` üzerinden yüklenir.
 - Tüm renkler `src/render/palette.ts` (açık + koyu); kod `COLORS`, `shade()` (placeholder) ve `dimBackground()` kullanır, sabit renk yazılmaz. Sprite'lar boyanmaz; koyu temada arka planlara `config.theme.darkDim` (0.35) katmanı gelir.
 - Tercih `kedi-merge:theme` anahtarında (kayıttan bağımsız): `auto | light | dark`, `src/platform/theme.ts`. `index.html` aynı anahtarı oyundan önce okur.
 - Tema değişince sahneler durdurulup yeniden başlatılır. Bu yüzden sahneler `AppScene`'den türer: dış abonelikler `this.listen` / `this.own` / `this.onScene` ile yapılır, alanlar `create` içinde sıfırlanır.
+
+## Sezon teması (M20)
+
+- `config.json` → `season`: `id`, `mode` (varsayılan tercih), `start`/`end` (`MM-DD`, iki uç dahil, yıl geçişi olur), `snow`. Açık/koyu temadan bağımsız ve onunla birleşir. Tercih `kedi-merge:season` anahtarında (`auto | on | off`), `src/platform/season.ts`; öne gelince tarih yeniden bakılır.
+- `index.html` tarih aralığını ve `bg` renklerini tekrar eder (pembe parlama olmasın diye); `palette.test.ts` eşleşmeyi korur. Tarih, id veya `bg` değişirse orayı da güncelle.
+- Renkler `palette.ts` → `SEASONS[id][light|dark]` (`SeasonLook`: tam palet + kar, buz, ışık, kıvılcım, sis renkleri). Kod `seasonLook()` ile okur, sezon dışında `null`. Sezon paletinde tüm yazılar ≥ 4.5:1 (testli).
+- Tema görselleri `public/sprites/themes/{id}/` altında varsayılanla aynı alt yollarda; manifest scripti tarar. Şu an yalnızca `characters/`.
+- `src/render/winterBoard.ts`: kar birikintisi, buz hücre ve ışık zinciri; bir kez canvas dokusuna çizilir (her karede Graphics çizmekten ucuz).
+- `src/fx/SnowOverlay.ts`: Shell sahnesinde, derinlik 900 (popup 1000). Uzunluklar oyun pikseli (telefonda yaklaşık yarısı). `FrameWatch` iki ardışık 2 sn'lik pencerede `minFps` altını görürse taneyi ×0.6 azaltır (`minCount`'a kadar). `prefers-reduced-motion` açıksa kar yok, ışıklar sabit.
 
 ## Sekmeler ve kabuk (M11)
 
@@ -176,7 +186,7 @@ Faz 3 `JuicyAnimator`'a kalan cila: coin uçuşu, seviye atlama kutlaması, boş
 
 ## Yol haritası
 
-Faz 1 MVP (bitti) → 5 Harita/görevler (bitti) → M19 Yılbaşı zinciri (bitti) → M20 Yılbaşı sezonu (sırada) → 3 Animasyon/his → 4 Ses → 6 Ek içerik. Sprite'lar (Faz 2) geldikçe eklenir. Bu dosyayı her fazda güncel tut.
+Faz 1 MVP (bitti) → 5 Harita/görevler (bitti) → M19 Yılbaşı zinciri (bitti) → M20 Yılbaşı sezonu (bitti) → 3 Animasyon/his → 4 Ses → 6 Ek içerik. Sprite'lar (Faz 2) geldikçe eklenir. Bu dosyayı her fazda güncel tut.
 
 ## Core API notu (Milestone 2)
 

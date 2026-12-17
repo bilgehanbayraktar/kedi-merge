@@ -11,12 +11,13 @@ import { SaveSession } from './platform/save/session';
 import { SaveStore } from './platform/save/store';
 import { DEFAULT_SETTINGS } from './platform/save/types';
 import { availableTabs, Nav } from './render/nav';
+import { SeasonController } from './platform/season';
 import { ThemeController } from './platform/theme';
 import { applyDocumentTheme } from './platform/documentTheme';
 import { applyPalette, GAME_WIDTH, gameHeightFor, LAYOUT, setGameHeight } from './render/theme';
 import { UiState } from './render/ui/UiState';
 import { BootScene } from './scenes/BootScene';
-import { Selection, setContext } from './scenes/context';
+import { Selection, setContext, type AppContext } from './scenes/context';
 import { GameScene } from './scenes/GameScene';
 import { MapScene } from './scenes/MapScene';
 import { ShellScene } from './scenes/ShellScene';
@@ -59,8 +60,18 @@ function start(): void {
     window.matchMedia('(prefers-color-scheme: dark)'),
     () => repaint(),
   );
+  const season = new SeasonController(
+    window.localStorage,
+    config.season,
+    () => Date.now(),
+    () => repaint(),
+  );
+  // The app may stay open for days.
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) season.refresh();
+  });
   const paint = () => {
-    applyPalette(theme.name, config.theme.darkDim);
+    applyPalette(theme.name, config.theme.darkDim, season.active);
     applyDocumentTheme();
   };
   paint();
@@ -78,7 +89,7 @@ function start(): void {
     // Later entries draw on top.
     scene: [BootScene, GameScene, UIScene, MapScene, ShopScene, ShellScene],
   });
-  setContext(phaser, {
+  const ctx: AppContext = {
     game,
     save,
     audio,
@@ -86,6 +97,7 @@ function start(): void {
     config,
     ui,
     theme,
+    season,
     reopenSettings: false,
     freshUnlocks: new Set(),
     nav: new Nav(availableTabs(config.features)),
@@ -93,13 +105,15 @@ function start(): void {
     selection: new Selection(),
     now: () => Date.now(),
     assets: new AssetRegistry(),
-  });
+  };
+  setContext(phaser, ctx);
 
-  // Everything is drawn from core state, so a theme change just rebuilds the scenes. Deferred so
+  // Everything is drawn from core state, so a theme or season change just rebuilds the scenes. Deferred so
   // it never happens inside an input handler of a scene being stopped.
   repaint = () => {
     setTimeout(() => {
       paint();
+      ctx.assets.setTheme(season.active);
       if (!phaser.scene.isActive('Shell')) return; // still booting: it will draw in the new colours
       ui.reset();
       for (const key of ['Game', 'UI', 'Map', 'Shop', 'Shell']) phaser.scene.stop(key);

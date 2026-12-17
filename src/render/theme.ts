@@ -1,4 +1,4 @@
-import { LIGHT, PALETTES, type Palette, type ThemeName } from './palette';
+import { LIGHT, PALETTES, SEASONS, type Palette, type SeasonLook, type ThemeName } from './palette';
 
 export const GAME_WIDTH = 720;
 /** The canvas is at least this tall; taller phones get a taller canvas instead of letterboxing. */
@@ -48,12 +48,17 @@ export const COLORS: Palette = { ...LIGHT };
 /** How much the dark theme dims painted backgrounds and placeholder colours (0 in light). */
 let dim = 0;
 
-export function applyPalette(name: ThemeName, darkDim: number): void {
-  Object.assign(COLORS, PALETTES[name]);
+/** Decorations of the active season; null outside of one. */
+let season: SeasonLook | null = null;
+
+export function applyPalette(name: ThemeName, darkDim: number, seasonId: string | null): void {
+  season = (seasonId && SEASONS[seasonId]?.[name]) || null;
+  Object.assign(COLORS, season?.palette ?? PALETTES[name]);
   dim = name === 'dark' ? darkDim : 0;
 }
 
 export const backgroundDim = () => dim;
+export const seasonLook = () => season;
 
 /** A content or placeholder colour as the active theme shows it. */
 export function shade(color: number): number {

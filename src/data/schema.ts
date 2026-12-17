@@ -115,6 +115,11 @@ export const mapSchema = z.object({
     .min(1),
 });
 
+const monthDay = z.string().regex(/^(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, 'must be MM-DD');
+const range = z
+  .tuple([z.number().nonnegative(), z.number().nonnegative()])
+  .refine(([min, max]) => min <= max, 'must be [min, max]');
+
 export const configSchema = z.object({
   board: z.object({
     cols: posInt,
@@ -164,6 +169,23 @@ export const configSchema = z.object({
   }),
   /** How strongly the dark theme dims backgrounds and placeholders. */
   theme: z.object({ darkDim: z.number().min(0).max(1) }),
+  /** The seasonal theme: when it shows by itself, and its snow (lengths in game pixels). */
+  season: z.object({
+    id,
+    mode: z.enum(['auto', 'on', 'off']),
+    start: monthDay,
+    end: monthDay,
+    snow: z.object({
+      count: z.number().int().nonnegative(),
+      minCount: z.number().int().nonnegative(),
+      minFps: posInt,
+      nearShare: z.number().min(0).max(1),
+      size: range,
+      alpha: range,
+      speed: range,
+      sway: range,
+    }),
+  }),
   hintText: z.string(),
   finalMessage: z.string(),
   /** Optional photo shown on the final screen (path under public/). */
